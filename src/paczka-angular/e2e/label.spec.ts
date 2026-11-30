@@ -1,13 +1,18 @@
 import { expect, test } from '@playwright/test';
-
-const POINT = 'KK-219860-R1-47'; // TODO (step 2): a point of the imported list
+import { anyPoint } from './test-points';
 
 test.describe('Nadaj paczkę', () => {
+  let pointCode: string;
+
+  test.beforeAll(async ({ request }) => {
+    pointCode = (await anyPoint(request)).pointCode;
+  });
+
   test('empty form: nothing is sent, focus goes to the first wrong field with its message', async ({ page }) => {
     let posted = false;
     page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/labels')) posted = true; });
-    await page.goto(`/labels/new?code=${POINT}`);
-    await expect(page.getByTestId('selected-point')).toContainText(POINT);
+    await page.goto(`/labels/new?code=${pointCode}`);
+    await expect(page.getByTestId('selected-point')).toContainText(pointCode);
 
     await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
 
@@ -18,8 +23,8 @@ test.describe('Nadaj paczkę', () => {
     expect(posted).toBe(false);
   });
 
-  test('COD without a transfer description is stopped in the browser ', async ({ page }) => {
-    await page.goto(`/labels/new?code=${POINT}`);
+  test('COD without a transfer description is stopped in the browser', async ({ page }) => {
+    await page.goto(`/labels/new?code=${pointCode}`);
     await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
     await page.getByLabel('Pobranie (zł)').fill('45,50');
     await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
@@ -36,7 +41,7 @@ test.describe('Nadaj paczkę', () => {
         body: JSON.stringify({ status: 422, code: 'POINT_NOT_FOUND' }),
       }),
     );
-    await page.goto(`/labels/new?code=${POINT}`);
+    await page.goto(`/labels/new?code=${pointCode}`);
     await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
     await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
 
@@ -45,9 +50,9 @@ test.describe('Nadaj paczkę', () => {
     await expect(page.getByRole('button', { name: 'Utwórz etykietę' })).toBeEnabled();
   });
 
-  // Creates one real parcel in the dev database per run.
+  // Creates one real parcel in the connected database per run.
   test('full flow: form → 201 → label with PDF; reload shows the same parcel', async ({ page }) => {
-    await page.goto(`/labels/new?code=${POINT}`);
+    await page.goto(`/labels/new?code=${pointCode}`);
     await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
     await page.getByLabel('Pobranie (zł)').fill('12,34');
     await page.getByLabel('Tytuł przelewu').fill('E2E Angular');

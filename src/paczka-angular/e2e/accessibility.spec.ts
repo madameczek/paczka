@@ -1,17 +1,24 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
+import { CITY, anyPoint } from './test-points';
 
 // Angular's rules (CLAUDE.md): pass all AXE checks, WCAG AA. Run on every page, on desktop and phone size.
 const pages = [
-  { name: 'points', url: '/?city=Krak%C3%B3w', ready: 'widoczne:' },
-  { name: 'form', url: '/labels/new?code=KK-219860-R1-47', ready: 'KWIATOWA 101' },
-  { name: 'label not found', url: '/labels/1', ready: 'Nie ma paczki' },
+  { name: 'points', url: () => `/?city=${encodeURIComponent(CITY)}`, ready: (page: Page) => page.getByTestId('list-count') },
+  { name: 'form', url: (code: string) => `/labels/new?code=${code}`, ready: (page: Page) => page.getByTestId('selected-point') },
+  { name: 'label not found', url: () => '/labels/1', ready: (page: Page) => page.getByText('Nie ma paczki') },
 ];
+
+let pointCode: string;
+
+test.beforeAll(async ({ request }) => {
+  pointCode = (await anyPoint(request)).pointCode;
+});
 
 for (const p of pages) {
   test(`no AXE violations (WCAG 2.1 AA): ${p.name} @mobile`, async ({ page }) => {
-    await page.goto(p.url);
-    await expect(page.getByText(p.ready).first()).toBeVisible();
+    await page.goto(p.url(pointCode));
+    await expect(p.ready(page)).toBeVisible();
 
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice']).analyze();
 
@@ -20,8 +27,8 @@ for (const p of pages) {
 }
 
 test('form with errors: still no AXE violations', async ({ page }) => {
-  await page.goto('/labels/new?code=KK-219860-R1-47');
-  await expect(page.getByText('KWIATOWA 101')).toBeVisible();
+  await page.goto(`/labels/new?code=${pointCode}`);
+  await expect(page.getByTestId('selected-point')).toContainText(pointCode);
   await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
   await expect(page.locator('.is-invalid').first()).toBeVisible();
 
@@ -31,8 +38,8 @@ test('form with errors: still no AXE violations', async ({ page }) => {
 
 test('no horizontal scrolling on a phone @mobile', async ({ page }) => {
   for (const p of pages) {
-    await page.goto(p.url);
-    await expect(page.getByText(p.ready).first()).toBeVisible();
+    await page.goto(p.url(pointCode));
+    await expect(p.ready(page)).toBeVisible();
     const tooWide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(tooWide, p.name).toBe(false);
   }
