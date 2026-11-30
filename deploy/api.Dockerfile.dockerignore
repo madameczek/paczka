@@ -1,0 +1,14 @@
+# Used by BuildKit for deploy/api.Dockerfile (same name + .dockerignore; context = repo root).
+# Allow-list: everything is left out except the API's sources.
+*
+!src/paczka/global.json
+!src/paczka/Directory.Build.props
+!src/paczka/Directory.Packages.props
+!src/paczka/Paczka.Contracts/
+!src/paczka/Paczka.Services/
+!src/paczka/Paczka.Api/
+**/bin/
+**/obj/
+**/*.user
+**/.claude/
+**/CLAUDE.md

@@ -1,0 +1,11 @@
+# Used by BuildKit for deploy/angular.Dockerfile (same name + .dockerignore; context src/paczka-angular).
+e2e/
+node_modules/
+dist/
+.angular/
+e2e-report/
+e2e-results/
+.vscode/
+.claude/
+CLAUDE.md
+LEARNING-NOTES.md

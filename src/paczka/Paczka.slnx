@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Paczka.Api.Tests/Paczka.Api.Tests.csproj" />
+    <Project Path="tests/Paczka.Architecture.Tests/Paczka.Architecture.Tests.csproj" />
+    <Project Path="tests/Paczka.Contracts.Tests/Paczka.Contracts.Tests.csproj" />
+    <Project Path="tests/Paczka.Services.Tests/Paczka.Services.Tests.csproj" />
+    <Project Path="tests/Paczka.Tests.Common/Paczka.Tests.Common.csproj" />
+  </Folder>
+  <Project Path="Paczka.Api/Paczka.Api.csproj" />
+  <Project Path="Paczka.Contracts/Paczka.Contracts.csproj" />
+  <Project Path="Paczka.Services/Paczka.Services.csproj" />
+</Solution>

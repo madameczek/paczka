@@ -1,0 +1,41 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Service, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { LabelRequest, LabelResponse, Point } from './models';
+
+/**
+ * The one service for the REST API (src/paczka-angular/CLAUDE.md: one service per API).
+ * `@Service()` (Angular 22; older code writes `@Injectable({ providedIn: 'root' })`) = Angular creates one instance
+ * for the whole app and hands it to anyone who asks for it with `inject(ParcelApi)` – no registration needed.
+ */
+@Service()
+export class ParcelApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = environment.apiBaseUrl;
+
+  /** Cities that have points, sorted in Polish order. */
+  cities(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.base}/cities`);
+  }
+
+  /** Points of one city (case-insensitive on the server). */
+  points(city: string): Observable<Point[]> {
+    return this.http.get<Point[]>(`${this.base}/points`, { params: new HttpParams().set('city', city) });
+  }
+
+  /** One point by code – for a code typed by hand; the API answers 404 when it does not exist. */
+  point(code: string): Observable<Point> {
+    return this.http.get<Point>(`${this.base}/points/${encodeURIComponent(code)}`);
+  }
+
+  /** Creates a parcel: 201 + the label. Every call creates a NEW parcel – the form guards double clicks. */
+  createLabel(request: LabelRequest): Observable<LabelResponse> {
+    return this.http.post<LabelResponse>(`${this.base}/labels`, request);
+  }
+
+  /** The same label again, without a new parcel (Location of the 201). */
+  label(parcelNumber: string): Observable<LabelResponse> {
+    return this.http.get<LabelResponse>(`${this.base}/labels/${encodeURIComponent(parcelNumber)}`);
+  }
+}

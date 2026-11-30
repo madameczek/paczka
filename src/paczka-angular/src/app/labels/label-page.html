@@ -1,0 +1,40 @@
+<h1 class="h3 mb-3">Etykieta paczki</h1>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="text-muted">Wczytywanie etykiety…</p>
+  }
+  @case ('notFound') {
+    <div class="alert alert-warning">Nie ma paczki o numerze {{ parcelNumber() }}.</div>
+    <a class="btn btn-outline-secondary" routerLink="/labels/new">Nadaj paczkę</a>
+  }
+  @case ('error') {
+    <div class="alert alert-danger">Nie udało się wczytać etykiety. Spróbuj ponownie później.</div>
+  }
+  @case ('ready') {
+    @if (label(); as l) {
+      <div class="alert alert-success" role="status">Etykieta została utworzona.</div>
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <dl class="mb-3">
+            <dt>Numer paczki</dt>
+            <dd><code class="fs-5" data-testid="parcel-number">{{ l.parcelNumber }}</code></dd>
+            <dt>Cena</dt>
+            <dd>{{ l.price.toFixed(2).replace('.', ',') }} zł</dd>
+            <dt>Punkt odbioru</dt>
+            <dd><code>{{ l.pointCode }}</code></dd>
+          </dl>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-danger" [href]="pdfUrl()" [attr.download]="'etykieta-' + l.parcelNumber + '.pdf'">Pobierz PDF</a>
+            <a class="btn btn-outline-secondary" routerLink="/labels/new">Nadaj kolejną paczkę</a>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          @if (safePdfUrl(); as url) {
+            <iframe [src]="url" title="Etykieta PDF" class="w-100 border rounded label-preview"></iframe>
+          }
+        </div>
+      </div>
+    }
+  }
+}

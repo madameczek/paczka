@@ -1,0 +1,14 @@
+import { provideHttpClient, withFetch } from '@angular/common/http';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { routes } from './app.routes';
+
+/** App-wide services ("providers"): HTTP client and router. */
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideHttpClient(withFetch()),
+    // route parameters (e.g. :parcelNumber) are passed straight into component inputs of the same name
+    provideRouter(routes, withComponentInputBinding()),
+  ],
+};

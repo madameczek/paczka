@@ -1,0 +1,175 @@
+-- Tests of the procedures . Run: pwsh tools/db.ps1 -Test
+-- db.ps1 runs this in a throwaway database (<db>_Test: scripts 000–003) and drops it afterwards,
+-- so identity values and locks never touch the real database. Inside, the main part still runs in one
+-- transaction; expected errors each get their own (with XACT_ABORT ON an error dooms the transaction).
+-- A failed check THROWs (sqlcmd -b → non-zero exit code); the last line prints "ALL TESTS PASSED".
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF DB_NAME() NOT LIKE N'%[_]Test'
+    THROW 51000, 'Run the tests through tools/db.ps1 -Test (a throwaway *_Test database), never on a real one.', 1;
+
+-- start from empty tables
+DELETE FROM dbo.Parcels;
+DELETE FROM dbo.Points;
+
+DECLARE @n INT, @m INT, @rc INT, @ParcelNumber CHAR(13), @PointId INT, @Code VARCHAR(15), @Id INT;
+-- made-up points
+INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES 
+    (900001, 'ZZ-900001-A1-01', 'PPP', N'Warszawa'),
+    (900002, 'ZZ-900002-A1-02', 'PPP', N'Warszawa'),
+    (900003, 'ZZ-900003-A1-03', 'PPP', N'Kraków');
+
+/* ---- sp_GetPoints ---- */
+CREATE TABLE #Got (PointId INT, PointCode VARCHAR(15), City NVARCHAR(50), District NVARCHAR(50), Province NVARCHAR(30),
+    ZipCode CHAR(6), StreetName NVARCHAR(60), BuildingNumber NVARCHAR(20), Latitude DECIMAL(9,7), Longitude DECIMAL(10,7),
+    OpeningHours NVARCHAR(100), Location NVARCHAR(250), CashOnDelivery BIT, Available BIT);
+INSERT INTO #Got EXEC dbo.sp_GetPoints @City = N'warszawa';
+IF (SELECT COUNT(*) FROM #Got) <> 2 THROW 51020, 'T5 sp_GetPoints(warszawa) should return 2 points', 1;
+DELETE FROM #Got;
+INSERT INTO #Got EXEC dbo.sp_GetPoints;
+IF (SELECT COUNT(*) FROM #Got) <> (SELECT COUNT(*) FROM dbo.Points) THROW 51021, 'T5 sp_GetPoints() should return all points', 1;
+PRINT 'ok  T5 sp_GetPoints: one city (any case) / all';
+
+/* ---- sp_SaveParcel: save a parcel, number rule ---- */
+SELECT TOP (1) @Code = PointCode, @PointId = PointId FROM dbo.Points WHERE City = N'Warszawa' ORDER BY PointId;
+DECLARE @Resolved VARCHAR(15);
+EXEC @rc = dbo.sp_SaveParcel
+    @PointCode = @Code, @BoxSize = 'M', @PackValuePln = 100, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1390,
+    @RecipientFirstName = N'Jan', @RecipientLastName = N'Testowy', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Test Sp. z o.o.', @SenderEmail = N'nadawca.test@example.com', @SenderPhone = '500600701',
+    @SenderStreet = N'Marszałkowska', @SenderBuilding = N'1', @SenderCity = N'Warszawa', @SenderPostCode = '00-624',
+    @ParcelNumber = @ParcelNumber OUTPUT, @PointId = @n OUTPUT, @ResolvedPointCode = @Resolved OUTPUT;
+SELECT @Id = ParcelId FROM dbo.Parcels WHERE ParcelNumber = @ParcelNumber;
+IF @rc <> 0 OR @n <> @PointId OR @Resolved <> @Code THROW 51030, 'T6 sp_SaveParcel: return 0, PointId and code of the point', 1;
+IF @ParcelNumber NOT LIKE 'PA' + REPLICATE('[0-9]', 11) OR SUBSTRING(@ParcelNumber, 3, 10) <> RIGHT('0000000000' + CAST(@Id AS VARCHAR(10)), 10)
+    THROW 51031, 'T6 parcel number should be PA + 10 digits of the ID + check digit', 1;
+PRINT CONCAT('ok  T6 sp_SaveParcel: ID ', @Id, ' -> ', @ParcelNumber);
+
+-- code in lower case resolves to the stored spelling
+EXEC @rc = dbo.sp_SaveParcel
+    @PointCode = 'x', @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001';
+IF @rc <> 1 THROW 51033, 'T7 unknown PointCode should return 1', 1;
+
+-- OUTPUT parameters are reset: a caller's stale value must not skip the unknown-point check
+DECLARE @StaleId INT = @PointId, @StaleCode CHAR(13) = 'PA00000000017';
+SET @m = (SELECT COUNT(*) FROM dbo.Parcels);
+EXEC @rc = dbo.sp_SaveParcel
+    @PointCode = 'XX-000000-X0-00', @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001',
+    @ParcelNumber = @StaleCode OUTPUT, @PointId = @StaleId OUTPUT;
+IF @rc <> 1 OR @StaleId IS NOT NULL OR @StaleCode IS NOT NULL OR (SELECT COUNT(*) FROM dbo.Parcels) <> @m
+    THROW 51039, 'T7b a stale @PointId must not skip the unknown-point check; outputs reset; no row', 1;
+
+-- a code longer than 15 characters is not cut down to a valid one
+DECLARE @Long NVARCHAR(50) = CONCAT(@Code, N'XYZ');
+EXEC @rc = dbo.sp_SaveParcel
+    @PointCode = @Long, @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001';
+IF @rc <> 1 THROW 51040, 'T7c a code with extra characters should be unknown (1), not truncated', 1;
+SET @m = (SELECT COUNT(*) FROM dbo.Parcels);
+SET @Code = LOWER(@Code);
+EXEC @rc = dbo.sp_SaveParcel
+    @PointCode = @Code, @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001',
+    @ResolvedPointCode = @Resolved OUTPUT;
+IF @rc <> 0 OR @Resolved COLLATE Polish_100_CS_AS <> UPPER(@Code) THROW 51034, 'T7 lower-case code should resolve to the stored spelling', 1;
+IF (SELECT COUNT(*) FROM dbo.Parcels) <> @m + 1 THROW 51035, 'T7 an unknown point must not insert a row', 1;
+PRINT 'ok  T7 unknown point = 1 without a row; stale OUTPUT values reset; over-long code = 1; lower-case code accepted';
+
+-- check digit: the same numbers as in ParcelNumberFormatTests.cs
+DECLARE @Numbers TABLE (ParcelId INT, Expected CHAR(13));
+INSERT INTO @Numbers VALUES (1001, 'PA00000010016'), (2500001, 'PA00025000016'), (2147000000, 'PA21470000000');
+SET IDENTITY_INSERT dbo.Parcels ON;
+INSERT INTO dbo.Parcels (ParcelId, PointId, PointCode, BoxSize, PackValuePln, Insurance, PackPaid, PackPriceGrosze,
+    RecipientCompanyName, RecipientPhone, SenderCompanyName, SenderEmail, SenderPhone, SenderStreet, SenderBuilding, SenderCity, SenderPostCode)
+SELECT ParcelId, @PointId, 'X', 'M', 0, 0, 0, 1390, N'F', '1', N'F', N'a@b.pl', '1', N'S', N'1', N'C', '00-000' FROM @Numbers;
+SET IDENTITY_INSERT dbo.Parcels OFF;
+IF (SELECT COUNT(*) FROM dbo.Parcels p JOIN @Numbers n ON n.ParcelId = p.ParcelId AND n.Expected = p.ParcelNumber) <> 3
+    THROW 51036, 'T8 parcel numbers with check digit (also large IDs, no overflow)', 1;
+PRINT 'ok  T8 parcel numbers: check digit, large IDs';
+
+-- sp_GetParcel: the saved parcel by its number, nothing for an unknown number
+CREATE TABLE #Parcel (ParcelNumber CHAR(13), PointId INT, PointCode VARCHAR(15), PackPriceGrosze INT, CreatedAt DATETIME2(3));
+INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = @ParcelNumber;
+IF NOT EXISTS (SELECT 1 FROM #Parcel WHERE ParcelNumber = @ParcelNumber AND PointId = @PointId AND PackPriceGrosze = 1390)
+    THROW 51047, 'T8b sp_GetParcel should return the saved parcel', 1;
+DELETE FROM #Parcel;
+INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = 'PA00000000000';
+IF EXISTS (SELECT 1 FROM #Parcel) THROW 51048, 'T8b sp_GetParcel: unknown number → no row', 1;
+PRINT 'ok  T8b sp_GetParcel: known number → the parcel, unknown → no row';
+
+ROLLBACK TRANSACTION;
+
+/* ---- expected errors: each in its own transaction – with XACT_ABORT ON an error dooms the transaction ---- */
+DECLARE @Err INT;
+
+-- the DB itself enforces COD -> transfer description 
+SET @Err = 0;
+BEGIN TRANSACTION;
+BEGIN TRY
+    INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES (900009, 'ZZ-900009-A1-09', 'PPP', N'Sopot');
+    DECLARE @C VARCHAR(15) = 'ZZ-900009-A1-09';
+    EXEC dbo.sp_SaveParcel
+        @PointCode = @C, @BoxSize = 'M', @PackValuePln = 10, @CodAmountGrosze = 2310, @TransferDescription = N'',
+        @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1390,
+        @RecipientCompanyName = N'Firma', @RecipientPhone = '1',
+        @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '1',
+        @SenderStreet = N'S', @SenderBuilding = N'1', @SenderCity = N'C', @SenderPostCode = '00-000';
+END TRY
+BEGIN CATCH
+    SET @Err = ERROR_NUMBER();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK;
+IF @Err <> 547 THROW 51037, 'T14 COD without transfer description should be rejected by a CHECK (547)', 1;
+PRINT 'ok  T14 CHECK: COD needs a transfer description';
+
+-- ... and the name rule : no first + last name and no company name
+SET @Err = 0;
+BEGIN TRANSACTION;
+BEGIN TRY
+    INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES (900009, 'ZZ-900009-A1-09', 'PPP', N'Sopot');
+    SET @C = 'ZZ-900009-A1-09';
+    EXEC dbo.sp_SaveParcel
+        @PointCode = @C, @BoxSize = 'M', @PackValuePln = 10, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1390,
+        @RecipientFirstName = N'Jan', @RecipientPhone = '1',  -- first name only
+        @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '1',
+        @SenderStreet = N'S', @SenderBuilding = N'1', @SenderCity = N'C', @SenderPostCode = '00-000';
+END TRY
+BEGIN CATCH
+    SET @Err = ERROR_NUMBER();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK;
+IF @Err <> 547 THROW 51038, 'T15 recipient without a full name or company should be rejected by a CHECK (547)', 1;
+PRINT 'ok  T15 CHECK: first + last name or company name';
+
+-- required columns must not be empty strings either
+SET @Err = 0;
+BEGIN TRANSACTION;
+BEGIN TRY
+    INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES (900009, 'ZZ-900009-A1-09', 'PPP', N'Sopot');
+    SET @C = 'ZZ-900009-A1-09';
+    EXEC dbo.sp_SaveParcel
+        @PointCode = @C, @BoxSize = 'M', @PackValuePln = 10, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1390,
+        @RecipientCompanyName = N'Firma', @RecipientPhone = '1',
+        @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '1',
+        @SenderStreet = N'', @SenderBuilding = N'1', @SenderCity = N'C', @SenderPostCode = '00-000';
+END TRY
+BEGIN CATCH
+    SET @Err = ERROR_NUMBER();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK;
+IF @Err <> 547 THROW 51046, 'T16 an empty sender street should be rejected by a CHECK (547)', 1;
+PRINT 'ok  T16 CHECK: required fields not empty';
+
+PRINT 'ALL TESTS PASSED (changes rolled back)';

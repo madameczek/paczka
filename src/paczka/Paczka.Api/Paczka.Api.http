@@ -1,0 +1,79 @@
+# REST API (arch §3.4, D26). Run: dotnet run --project Paczka.Api  → http://localhost:5080 (docs: /scalar)
+@baseUrl = http://localhost:5080/api/v1
+
+### Points of one city (case-insensitive, Polish rules)
+GET {{baseUrl}}/points?city=warszawa
+
+### All points
+GET {{baseUrl}}/points
+
+### Unknown city → 200 with an empty list
+GET {{baseUrl}}/points?city=Nibylandia
+
+### One point by code (the manually entered point) – replace with a code from the list
+GET {{baseUrl}}/points/ZZ-900001
+
+### Unknown code → 404
+GET {{baseUrl}}/points/XX-000000
+
+### Cities, sorted in Polish alphabetical order
+GET {{baseUrl}}/cities
+
+### Create a label → 201 Created, Location: /api/v1/labels/{parcelNumber}, body { parcelNumber, price, pdf, pointCode, pointId }
+# every call creates a new parcel ; pointCode must exist – take one from GET /points
+POST {{baseUrl}}/labels
+Content-Type: application/json
+
+{
+  "pointCode": "ZZ-900001",
+  "boxSize": "M",
+  "packValue": 100,
+  "insurance": false,
+  "orderReference": "TEST-HTTP",
+  "sender": {
+    "firstName": "Anna", "lastName": "Nadawcza", "companyName": "Test Sp. z o.o.",
+    "email": "nadawca.test@example.com", "phoneNumber": "500600701",
+    "streetName": "Marszałkowska", "buildingNumber": "1", "city": "Warszawa", "postCode": "00-624"
+  },
+  "recipient": { "firstName": "Jan", "lastName": "Testowy", "phoneNumber": "500600700" }
+}
+
+### The same label again (no new parcel) – use the Location of the POST above
+GET {{baseUrl}}/labels/PA00000010016
+
+### Unknown parcel number → 404
+GET {{baseUrl}}/labels/PA00009999992
+
+### Several field errors → 400 ValidationProblem with ALL of them (our stricter rules)
+POST {{baseUrl}}/labels
+Content-Type: application/json
+
+{
+  "pointCode": "ZZ-900001",
+  "boxSize": "M",
+  "packValue": 100,
+  "cashOnDeliveryAmount": 23.10,
+  "sender": {
+    "firstName": "Anna", "lastName": "Nadawcza", "email": "", "phoneNumber": "500600701",
+    "streetName": "Marszałkowska", "buildingNumber": "1", "city": "Warszawa", "postCode": "0062"
+  },
+  "recipient": { "firstName": "Jan", "lastName": "Testowy", "phoneNumber": "abc" }
+}
+
+### Unknown point → 422 ProblemDetails with "code": "POINT_NOT_FOUND"
+POST {{baseUrl}}/labels
+Content-Type: application/json
+
+{
+  "pointCode": "XX-000000",
+  "boxSize": "S",
+  "packValue": 0,
+  "sender": {
+    "companyName": "Test Sp. z o.o.", "email": "nadawca.test@example.com", "phoneNumber": "500600701",
+    "streetName": "Marszałkowska", "buildingNumber": "1", "city": "Warszawa", "postCode": "00-624"
+  },
+  "recipient": { "companyName": "Firma", "phoneNumber": "500600700" }
+}
+
+### Health (probes)
+GET http://localhost:5080/health

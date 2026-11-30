@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Paczka.Services\Paczka.Services.csproj" />
+    <ProjectReference Include="..\..\Paczka.Api\Paczka.Api.csproj" />
+    <ProjectReference Include="..\..\Paczka.Contracts\Paczka.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

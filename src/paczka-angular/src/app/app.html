@@ -1,0 +1,22 @@
+<div class="d-flex flex-column min-vh-100">
+  <header>
+    <nav class="navbar navbar-expand-sm navbar-dark app-navbar mb-4" aria-label="Menu główne">
+      <div class="container">
+        <a class="navbar-brand fw-semibold" routerLink="/">Paczka</a>
+        <ul class="navbar-nav me-auto flex-row gap-3">
+          <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Punkty odbioru</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/labels/new" routerLinkActive="active">Nadaj paczkę</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+  <main class="container flex-grow-1 pb-4">
+    <router-outlet />
+  </main>
+  <footer class="border-top py-3 text-muted small">
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+      <span>API: <span class="badge text-bg-secondary">REST {{ api }}</span></span>
+      <span>Środowisko testowe – etykiety nie są prawdziwymi przesyłkami.</span>
+    </div>
+  </footer>
+</div>

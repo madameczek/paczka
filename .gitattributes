@@ -1,0 +1,21 @@
+# Normalise line endings: stored as LF in the repo, checked out per platform settings
+* text=auto
+
+# Windows-specific files keep CRLF
+*.sln   text eol=crlf
+*.cmd   text eol=crlf
+*.bat   text eol=crlf
+*.ps1   text eol=crlf
+
+# Unix scripts and container files keep LF (they run in Linux containers)
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+*.yaml      text eol=lf
+*.yml       text eol=lf
+
+# Binary files
+*.docx binary
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.ico  binary

@@ -1,0 +1,37 @@
+/* Global styles – Bootstrap, Leaflet and markercluster CSS are loaded first (angular.json "styles"). */
+
+/* map markers */
+.point-marker {
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .35);
+  background: #6c757d;
+}
+.point-ppp { background: #0d6efd; }
+
+.map-legend span.point-marker {
+  display: inline-block;
+  width: .8rem;
+  height: .8rem;
+  margin-right: .25rem;
+  vertical-align: -1px;
+}
+
+.point-row { cursor: pointer; }
+
+.label-preview {
+  height: 75vh;
+  min-height: 420px;
+}
+
+// Header: darker red than Bootstrap's "danger" so white text passes WCAG AA (contrast ≥ 4.5:1)
+.app-navbar {
+  background-color: #b02a37;
+  --bs-navbar-color: rgba(255, 255, 255, 0.9);
+  --bs-navbar-hover-color: #fff;
+  --bs-navbar-active-color: #fff;
+}
+.app-navbar .nav-link.active { text-decoration: underline; text-underline-offset: 0.3em; }
+
+// <code> text: a darker pink than Bootstrap's default so it passes WCAG AA on light grey cards too
+:root { --bs-code-color: #ab296a; }
