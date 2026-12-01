@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Paczka.Contracts;
 using Paczka.Services.Labels.Core;
+using Paczka.Services.Shared.Core;
 using Paczka.Tests.Common;
 
 namespace Paczka.Api.Tests;
@@ -19,11 +20,11 @@ public sealed class ReviewFixesTests : IDisposable
     {
         _api.Points.GetAllAsync(Arg.Any<CancellationToken>()).Returns([TestData.Point("ZZ-900001", "Warszawa", 900001)]);
         _api.Parcels.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>())
-            .Returns(new SavedParcel("PA00000010016", 900001, "ZZ-900001"));
-        _api.Parcels.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample());
+            .Returns(Result<SavedParcel>.Success(new SavedParcel("PA00000010016", StoredParcels.Token)));
+        _api.Parcels.GetAsync("PA00000010016", StoredParcels.Token, Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample());
     }
 
-    private HttpClient Client => _api.CreateClient();
+    private HttpClient Client => _api.ClientWithHeaders();
 
     public static TheoryData<string> AllCases => [.. ErrorCases.Ids()];
 
@@ -105,7 +106,7 @@ public sealed class ReviewFixesTests : IDisposable
             {
                 { "Origin", "http://localhost:4200" },
                 { "Access-Control-Request-Method", "POST" },
-                { "Access-Control-Request-Headers", "content-type" },
+                { "Access-Control-Request-Headers", "content-type,idempotency-key,label-token" },
             },
         };
 

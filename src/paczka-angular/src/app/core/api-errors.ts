@@ -28,6 +28,7 @@ const CODES: Record<string, FieldError> = {
   RECIPIENT_POSTCODE_INVALID: { field: 'recipient.postCode', message: 'Kod pocztowy musi mieć format 00-000.' },
   COD_AMOUNT_ZERO: { field: 'cashOnDeliveryAmount', message: 'Kwota pobrania nie może być zerowa.' },
   POINT_NOT_FOUND: { field: 'pointCode', message: 'Nieznany punkt odbioru.' },
+  IDEMPOTENCY_KEY_REUSED: { field: null, message: 'Ta paczka została już wysłana z innymi danymi. Odśwież stronę i spróbuj ponownie.' },
 };
 
 /** The API's validation messages (English text = key) in Polish. */

@@ -2,18 +2,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
-import { Observable, catchError, map, of, switchMap } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable, catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { LabelResponse } from '../core/models';
 import { ParcelApi } from '../core/parcel-api';
 
-type LabelState = { state: 'loading' } | { state: 'ready'; label: LabelResponse } | { state: 'notFound' } | { state: 'error' };
+type LabelState = { state: 'loading' } | { state: 'ready'; label: LabelResponse } | { state: 'notFound' } | { state: 'noToken' } | { state: 'error' };
 
 /**
  * The created label: number, price, point, PDF inline + download.
  * `parcelNumber` comes from the route (/labels/:parcelNumber) via `withComponentInputBinding()` (app.config.ts).
  * Right after creating, the label arrives with the navigation state (the browser keeps it on a reload too);
- * a link opened fresh (new tab, shared link) fetches it with GET /labels/{parcelNumber}. Never a new parcel.
+ * a link opened fresh (new tab, shared link) fetches it with GET /labels/{parcelNumber} and the token after '#'.
+ * Never a new parcel.
  *
  * `toObservable(this.parcelNumber)` turns the input into a stream: a new number (the router may reuse this
  * component) starts a new load and `switchMap` cancels the old one; `takeUntilDestroyed` stops it when the page is left.
@@ -47,12 +48,13 @@ export class LabelPage {
   constructor() {
     const passed = inject(Router).currentNavigation()?.extras.state?.['label'] as LabelResponse | undefined;
 
-    toObservable(this.parcelNumber)
+    combineLatest([toObservable(this.parcelNumber), inject(ActivatedRoute).fragment])
       .pipe(
-        switchMap((n): Observable<LabelState> => {
+        switchMap(([n, token]): Observable<LabelState> => {
           this.current.set({ state: 'loading' });
           if (passed?.parcelNumber === n) return of({ state: 'ready', label: passed });
-          return this.api.label(n).pipe(
+          if (!token) return of({ state: 'noToken' });
+          return this.api.label(n, token).pipe(
             map((label): LabelState => ({ state: 'ready', label })),
             catchError((e: HttpErrorResponse) => of<LabelState>(e.status === 404 ? { state: 'notFound' } : { state: 'error' })),
           );

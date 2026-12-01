@@ -19,10 +19,11 @@ GET {{baseUrl}}/points/XX-000000
 ### Cities, sorted in Polish alphabetical order
 GET {{baseUrl}}/cities
 
-### Create a label → 201 Created, Location: /api/v1/labels/{parcelNumber}, body { parcelNumber, price, pdf, pointCode, pointId }
-# every call creates a new parcel ; pointCode must exist – take one from GET /points
+### Create a label → 201 Created, Location: /api/v1/labels/{parcelNumber}, body { parcelNumber, token, price, pdf, pointCode, pointId }
+# a new Idempotency-Key = a new parcel; the same key + same data = the first parcel again; pointCode must exist – take one from GET /points
 POST {{baseUrl}}/labels
 Content-Type: application/json
+Idempotency-Key: {{$guid}}
 
 {
   "pointCode": "ZZ-900001",
@@ -38,15 +39,17 @@ Content-Type: application/json
   "recipient": { "firstName": "Jan", "lastName": "Testowy", "phoneNumber": "500600700" }
 }
 
-### The same label again (no new parcel) – use the Location of the POST above
+### The same label again (no new parcel) – use the Location and the token of the POST above
 GET {{baseUrl}}/labels/PA00000010016
+Label-Token: AAAAAAAAAAAAAAAAAAAAAA
 
-### Unknown parcel number → 404
+### Unknown parcel number or no token → 404
 GET {{baseUrl}}/labels/PA00009999992
 
 ### Several field errors → 400 ValidationProblem with ALL of them (our stricter rules)
 POST {{baseUrl}}/labels
 Content-Type: application/json
+Idempotency-Key: {{$guid}}
 
 {
   "pointCode": "ZZ-900001",
@@ -63,6 +66,7 @@ Content-Type: application/json
 ### Unknown point → 422 ProblemDetails with "code": "POINT_NOT_FOUND"
 POST {{baseUrl}}/labels
 Content-Type: application/json
+Idempotency-Key: {{$guid}}
 
 {
   "pointCode": "XX-000000",

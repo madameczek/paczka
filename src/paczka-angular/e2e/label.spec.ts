@@ -64,7 +64,7 @@ test.describe('Nadaj paczkę', () => {
     await expect(page.getByRole('heading', { name: 'Etykieta paczki' })).toBeVisible();
     const parcel = (await page.getByTestId('parcel-number').textContent())!.trim();
     expect(parcel).toMatch(/^PA\d{11}$/);
-    await expect(page).toHaveURL(new RegExp(`/labels/${parcel}$`));
+    await expect(page).toHaveURL(new RegExp(`/labels/${parcel}#[\\w-]{22}$`));
     await expect(page.locator('iframe[title="Etykieta PDF"]')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Pobierz PDF' })).toHaveAttribute('download', `etykieta-${parcel}.pdf`);
 
@@ -78,13 +78,41 @@ test.describe('Nadaj paczkę', () => {
     // the link opened fresh (new tab, shared link): fetched with GET /labels/{n}
     const fresh = await page.context().newPage();
     const fetched = fresh.waitForResponse((r) => r.url().endsWith(`/api/v1/labels/${parcel}`));
-    await fresh.goto(`/labels/${parcel}`);
+    await fresh.goto(page.url());
     expect((await fetched).status()).toBe(200);
     await expect(fresh.getByTestId('parcel-number')).toHaveText(parcel);
+
+    // the number alone, or with a wrong token, opens nothing
+    const other = await page.context().newPage();
+    await other.goto(`/labels/${parcel}`);
+    await expect(other.getByText('Link do etykiety jest niepełny.')).toBeVisible();
+    await other.goto('about:blank');
+    await other.goto(`/labels/${parcel}#${'A'.repeat(22)}`);
+    await expect(other.getByText(`Nie ma paczki o numerze ${parcel}.`)).toBeVisible();
+  });
+
+  test('the answer is lost after the server saved: the retry gets the same parcel, not a second one', async ({ page }) => {
+    const numbers: string[] = [];
+    await page.route('**/api/v1/labels', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      const response = await route.fetch();
+      numbers.push((await response.json()).parcelNumber);
+      return numbers.length === 1 ? route.abort() : route.fulfill({ response });
+    });
+    await page.goto(`/labels/new?code=${pointCode}`);
+    await expect(page.getByTestId('selected-point')).toContainText(pointCode);
+    await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
+    await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
+    await expect(page.getByTestId('form-error')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
+
+    await expect(page.getByTestId('parcel-number')).toHaveText(numbers[0]);
+    expect(numbers).toEqual([numbers[0], numbers[0]]);
   });
 
   test('unknown parcel number → "not found" message', async ({ page }) => {
-    await page.goto('/labels/1');
+    await page.goto('/labels/1#x');
     await expect(page.getByText('Nie ma paczki o numerze 1.')).toBeVisible();
   });
 });

@@ -46,7 +46,7 @@ describe('LabelFormPage', () => {
     expect(page.error('pointCode')).toBe('Nieznany punkt odbioru.');
   });
 
-  it('a second click while the first call runs sends nothing (every call is a new parcel, E11)', async () => {
+  it('a second click while the first call runs sends nothing (E11)', async () => {
     const fixture = await create();
     const page = fixture.componentInstance;
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -55,7 +55,7 @@ describe('LabelFormPage', () => {
     page.submit();
     page.submit();
 
-    http.expectOne(`${base}/labels`).flush({ parcelNumber: 'PA00000010016', price: 13.9, pdf: '', pointCode: 'ZZ-900001', pointId: 900001 }, { status: 201, statusText: 'Created' });
+    http.expectOne(`${base}/labels`).flush({ parcelNumber: 'PA00000010016', token: 'secret', price: 13.9, pdf: '', pointCode: 'ZZ-900001', pointId: 900001 }, { status: 201, statusText: 'Created' });
   });
 
   it('201: goes to the label page with the label (no second download)', async () => {
@@ -65,10 +65,31 @@ describe('LabelFormPage', () => {
     page.fillTestData();
 
     page.submit();
-    const label = { parcelNumber: 'PA00000010016', price: 13.9, pdf: 'JVBERg==', pointCode: 'ZZ-900001', pointId: 900001 };
+    const label = { parcelNumber: 'PA00000010016', token: 'secret', price: 13.9, pdf: 'JVBERg==', pointCode: 'ZZ-900001', pointId: 900001 };
     http.expectOne(`${base}/labels`).flush(label, { status: 201, statusText: 'Created' });
 
-    expect(navigate).toHaveBeenCalledWith(['/labels', 'PA00000010016'], { state: { label } });
+    expect(navigate).toHaveBeenCalledWith(['/labels', 'PA00000010016'], { fragment: 'secret', state: { label } });
+  });
+
+  it('a retry of the same data keeps the idempotency key; changed data gets a new one', async () => {
+    const fixture = await create();
+    const page = fixture.componentInstance;
+    page.fillTestData();
+    const sendAndFail = () => {
+      page.submit();
+      const req = http.expectOne(`${base}/labels`);
+      req.error(new ProgressEvent('error'));
+      return req.request.headers.get('Idempotency-Key');
+    };
+
+    const first = sendAndFail();
+    const retry = sendAndFail();
+    page.form.controls.packValue.setValue('250');
+    const changed = sendAndFail();
+
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
   });
 
   it('package value of spaces only is "required", not silently 0', async () => {

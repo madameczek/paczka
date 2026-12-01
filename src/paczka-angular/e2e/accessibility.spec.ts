@@ -6,7 +6,7 @@ import { CITY, anyPoint } from './test-points';
 const pages = [
   { name: 'points', url: () => `/?city=${encodeURIComponent(CITY)}`, ready: (page: Page) => page.getByTestId('list-count') },
   { name: 'form', url: (code: string) => `/labels/new?code=${code}`, ready: (page: Page) => page.getByTestId('selected-point') },
-  { name: 'label not found', url: () => '/labels/1', ready: (page: Page) => page.getByText('Nie ma paczki') },
+  { name: 'label not found', url: () => '/labels/1#x', ready: (page: Page) => page.getByText('Nie ma paczki') },
 ];
 
 let pointCode: string;

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Paczka.Contracts;
 using Paczka.Services.Labels.Core;
+using Paczka.Services.Shared.Core;
 using Paczka.Services.Points.Core;
 using Paczka.Tests.Common;
 
@@ -18,6 +19,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public IPointsStore Points { get; } = Substitute.For<IPointsStore>();
     public IParcelStore Parcels { get; } = Substitute.For<IParcelStore>();
+
+    /// <summary>A client that sends a valid idempotency key and label token.</summary>
+    public HttpClient ClientWithHeaders()
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Add("Idempotency-Key", StoredParcels.Key.ToString());
+        client.DefaultRequestHeaders.Add("Label-Token", StoredParcels.Token);
+        return client;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -49,11 +59,11 @@ public sealed class RestApiTests : IDisposable
             TestData.Point("KR-1", "Kraków", 3),
         ]);
         _api.Parcels.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>())
-            .Returns(new SavedParcel("PA00000010016", 900001, "ZZ-900001"));
-        _api.Parcels.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample());
+            .Returns(Result<SavedParcel>.Success(new SavedParcel("PA00000010016", StoredParcels.Token)));
+        _api.Parcels.GetAsync("PA00000010016", StoredParcels.Token, Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample());
     }
 
-    private HttpClient Client => _api.CreateClient();
+    private HttpClient Client => _api.ClientWithHeaders();
 
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
 
@@ -92,9 +102,56 @@ public sealed class RestApiTests : IDisposable
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         response.Headers.Location!.OriginalString.Should().Be("/api/v1/labels/PA00000010016");
         json.GetProperty("parcelNumber").GetString().Should().Be("PA00000010016");
+        json.GetProperty("token").GetString().Should().Be(StoredParcels.Token);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
         json.GetProperty("price").GetDecimal().Should().Be(13.90m);
         json.GetProperty("pointId").GetInt32().Should().Be(900001);
         Convert.FromBase64String(json.GetProperty("pdf").GetString()!).Should().StartWith("%PDF"u8.ToArray());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("abc")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task PostLabel_NoUsableIdempotencyKey_400NotSaved(string? key)
+    {
+        using var client = _api.CreateClient();
+        if (key is not null)
+        {
+            client.DefaultRequestHeaders.Add("Idempotency-Key", key);
+        }
+
+        var response = await client.PostAsJsonAsync(new Uri("/api/v1/labels", UriKind.Relative), TestData.SampleLabelRequest(), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Json(await response.Content.ReadAsStringAsync(Ct)).GetProperty("errors").TryGetProperty("Idempotency-Key", out _).Should().BeTrue();
+        await _api.Parcels.DidNotReceive().SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task PostLabel_KeyUsedForOtherData_422()
+    {
+        _api.Parcels.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>())
+            .Returns(Result<SavedParcel>.Failure("IDEMPOTENCY_KEY_REUSED", "The idempotency key was already used for a different request."));
+
+        var response = await Client.PostAsJsonAsync(new Uri("/api/v1/labels", UriKind.Relative), TestData.SampleLabelRequest(), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        Json(await response.Content.ReadAsStringAsync(Ct)).GetProperty("code").GetString().Should().Be("IDEMPOTENCY_KEY_REUSED");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("abcdefghijklmnopqrstuv")]
+    public async Task GetLabel_NoOrWrongToken_404(string? token)
+    {
+        using var client = _api.CreateClient();
+        if (token is not null)
+        {
+            client.DefaultRequestHeaders.Add("Label-Token", token);
+        }
+
+        (await client.GetAsync(new Uri("/api/v1/labels/PA00000010016", UriKind.Relative), Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -129,7 +186,7 @@ public sealed class RestApiTests : IDisposable
     [Fact]
     public async Task PostLabel_UnknownPoint_422ProblemWithCode()
     {
-        _api.Parcels.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>()).Returns((SavedParcel?)null);
+        _api.Parcels.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>()).Returns(Result<SavedParcel>.Failure("POINT_NOT_FOUND", "The pick-up point does not exist."));
 
         var response = await Client.PostAsJsonAsync(new Uri("/api/v1/labels", UriKind.Relative), TestData.SampleLabelRequest(), Ct);
         var json = Json(await response.Content.ReadAsStringAsync(Ct));

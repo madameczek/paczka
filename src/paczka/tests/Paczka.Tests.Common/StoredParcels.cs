@@ -5,6 +5,9 @@ namespace Paczka.Tests.Common;
 /// <summary>Made-up saved parcels.</summary>
 public static class StoredParcels
 {
+    public const string Token = "AbcdefghijklmnopqrstuV";
+    public static readonly Guid Key = new("5f0c2f5e-3a1b-4a57-9a53-0d7f4ad3c9a1");
+
     public static StoredParcel Sample() => new()
     {
         ParcelNumber = "PA00000010016",

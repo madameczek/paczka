@@ -29,13 +29,13 @@ export class ParcelApi {
     return this.http.get<Point>(`${this.base}/points/${encodeURIComponent(code)}`);
   }
 
-  /** Creates a parcel: 201 + the label. Every call creates a NEW parcel – the form guards double clicks. */
-  createLabel(request: LabelRequest): Observable<LabelResponse> {
-    return this.http.post<LabelResponse>(`${this.base}/labels`, request);
+  /** Creates a parcel: 201 + the label. The same key with the same request (a retry) returns the first parcel. */
+  createLabel(request: LabelRequest, idempotencyKey: string): Observable<LabelResponse> {
+    return this.http.post<LabelResponse>(`${this.base}/labels`, request, { headers: { 'Idempotency-Key': idempotencyKey } });
   }
 
-  /** The same label again, without a new parcel (Location of the 201). */
-  label(parcelNumber: string): Observable<LabelResponse> {
-    return this.http.get<LabelResponse>(`${this.base}/labels/${encodeURIComponent(parcelNumber)}`);
+  /** The same label again, without a new parcel; only with its token (in a header: URLs end up in logs). */
+  label(parcelNumber: string, token: string): Observable<LabelResponse> {
+    return this.http.get<LabelResponse>(`${this.base}/labels/${encodeURIComponent(parcelNumber)}`, { headers: { 'Label-Token': token } });
   }
 }

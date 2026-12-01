@@ -8,6 +8,10 @@
     <div class="alert alert-warning">Nie ma paczki o numerze {{ parcelNumber() }}.</div>
     <a class="btn btn-outline-secondary" routerLink="/labels/new">Nadaj paczkę</a>
   }
+  @case ('noToken') {
+    <div class="alert alert-warning">Link do etykiety jest niepełny. Otwórz ponownie cały link, razem z częścią po znaku „#”.</div>
+    <a class="btn btn-outline-secondary" routerLink="/labels/new">Nadaj paczkę</a>
+  }
   @case ('error') {
     <div class="alert alert-danger">Nie udało się wczytać etykiety. Spróbuj ponownie później.</div>
   }

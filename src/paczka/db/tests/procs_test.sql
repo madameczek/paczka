@@ -14,6 +14,7 @@ IF DB_NAME() NOT LIKE N'%[_]Test'
 DELETE FROM dbo.Parcels;
 DELETE FROM dbo.Points;
 
+DECLARE @Key UNIQUEIDENTIFIER, @Hash BINARY(32) = HASHBYTES('SHA2_256', 'request 1'), @Token CHAR(22) = 'AbcdefghijklmnopqrstuV';
 DECLARE @n INT, @m INT, @rc INT, @ParcelNumber CHAR(13), @PointId INT, @Code VARCHAR(15), @Id INT;
 -- made-up points
 INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES 
@@ -35,7 +36,8 @@ PRINT 'ok  T5 sp_GetPoints: one city (any case) / all';
 /* ---- sp_SaveParcel: save a parcel, number rule ---- */
 SELECT TOP (1) @Code = PointCode, @PointId = PointId FROM dbo.Points WHERE City = N'Warszawa' ORDER BY PointId;
 DECLARE @Resolved VARCHAR(15);
-EXEC @rc = dbo.sp_SaveParcel
+SET @Key = NEWID();
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
     @PointCode = @Code, @BoxSize = 'M', @PackValuePln = 100, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1390,
     @RecipientFirstName = N'Jan', @RecipientLastName = N'Testowy', @RecipientPhone = '500600700',
     @SenderCompanyName = N'Test Sp. z o.o.', @SenderEmail = N'nadawca.test@example.com', @SenderPhone = '500600701',
@@ -48,7 +50,8 @@ IF @ParcelNumber NOT LIKE 'PA' + REPLICATE('[0-9]', 11) OR SUBSTRING(@ParcelNumb
 PRINT CONCAT('ok  T6 sp_SaveParcel: ID ', @Id, ' -> ', @ParcelNumber);
 
 -- code in lower case resolves to the stored spelling
-EXEC @rc = dbo.sp_SaveParcel
+SET @Key = NEWID();
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
     @PointCode = 'x', @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
     @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
     @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
@@ -58,7 +61,8 @@ IF @rc <> 1 THROW 51033, 'T7 unknown PointCode should return 1', 1;
 -- OUTPUT parameters are reset: a caller's stale value must not skip the unknown-point check
 DECLARE @StaleId INT = @PointId, @StaleCode CHAR(13) = 'PA00000000017';
 SET @m = (SELECT COUNT(*) FROM dbo.Parcels);
-EXEC @rc = dbo.sp_SaveParcel
+SET @Key = NEWID();
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
     @PointCode = 'XX-000000-X0-00', @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
     @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
     @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
@@ -69,7 +73,8 @@ IF @rc <> 1 OR @StaleId IS NOT NULL OR @StaleCode IS NOT NULL OR (SELECT COUNT(*
 
 -- a code longer than 15 characters is not cut down to a valid one
 DECLARE @Long NVARCHAR(50) = CONCAT(@Code, N'XYZ');
-EXEC @rc = dbo.sp_SaveParcel
+SET @Key = NEWID();
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
     @PointCode = @Long, @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
     @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
     @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
@@ -77,7 +82,8 @@ EXEC @rc = dbo.sp_SaveParcel
 IF @rc <> 1 THROW 51040, 'T7c a code with extra characters should be unknown (1), not truncated', 1;
 SET @m = (SELECT COUNT(*) FROM dbo.Parcels);
 SET @Code = LOWER(@Code);
-EXEC @rc = dbo.sp_SaveParcel
+SET @Key = NEWID();
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
     @PointCode = @Code, @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
     @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
     @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
@@ -92,8 +98,9 @@ DECLARE @Numbers TABLE (ParcelId INT, Expected CHAR(13));
 INSERT INTO @Numbers VALUES (1001, 'PA00000010016'), (2500001, 'PA00025000016'), (2147000000, 'PA21470000000');
 SET IDENTITY_INSERT dbo.Parcels ON;
 INSERT INTO dbo.Parcels (ParcelId, PointId, PointCode, BoxSize, PackValuePln, Insurance, PackPaid, PackPriceGrosze,
-    RecipientCompanyName, RecipientPhone, SenderCompanyName, SenderEmail, SenderPhone, SenderStreet, SenderBuilding, SenderCity, SenderPostCode)
-SELECT ParcelId, @PointId, 'X', 'M', 0, 0, 0, 1390, N'F', '1', N'F', N'a@b.pl', '1', N'S', N'1', N'C', '00-000' FROM @Numbers;
+    RecipientCompanyName, RecipientPhone, SenderCompanyName, SenderEmail, SenderPhone, SenderStreet, SenderBuilding, SenderCity, SenderPostCode,
+    IdempotencyKey, RequestHash, LabelToken)
+SELECT ParcelId, @PointId, 'X', 'M', 0, 0, 0, 1390, N'F', '1', N'F', N'a@b.pl', '1', N'S', N'1', N'C', '00-000', NEWID(), @Hash, @Token FROM @Numbers;
 SET IDENTITY_INSERT dbo.Parcels OFF;
 IF (SELECT COUNT(*) FROM dbo.Parcels p JOIN @Numbers n ON n.ParcelId = p.ParcelId AND n.Expected = p.ParcelNumber) <> 3
     THROW 51036, 'T8 parcel numbers with check digit (also large IDs, no overflow)', 1;
@@ -108,13 +115,48 @@ CREATE TABLE #Parcel (ParcelNumber CHAR(13) COLLATE DATABASE_DEFAULT, PointId IN
     SenderFirstName NVARCHAR(50) COLLATE DATABASE_DEFAULT, SenderLastName NVARCHAR(50) COLLATE DATABASE_DEFAULT, SenderCompanyName NVARCHAR(100) COLLATE DATABASE_DEFAULT, SenderPhone VARCHAR(20) COLLATE DATABASE_DEFAULT,
     SenderStreet NVARCHAR(60) COLLATE DATABASE_DEFAULT, SenderBuilding NVARCHAR(20) COLLATE DATABASE_DEFAULT, SenderFlat NVARCHAR(20) COLLATE DATABASE_DEFAULT, SenderCity NVARCHAR(50) COLLATE DATABASE_DEFAULT, SenderPostCode VARCHAR(10) COLLATE DATABASE_DEFAULT,
     SenderOrders NVARCHAR(100) COLLATE DATABASE_DEFAULT, CreatedAt DATETIME2(3));
-INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = @ParcelNumber;
+INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = @ParcelNumber, @LabelToken = @Token;
 IF NOT EXISTS (SELECT 1 FROM #Parcel WHERE ParcelNumber = @ParcelNumber AND PointId = @PointId AND PackPriceGrosze = 1390
         AND PointCity = N'Warszawa')
     THROW 51047, 'T8b sp_GetParcel should return the saved parcel', 1;
 DELETE FROM #Parcel;
-INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = 'PA00000000000';
+INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = 'PA00000000000', @LabelToken = @Token;
 IF EXISTS (SELECT 1 FROM #Parcel) THROW 51048, 'T8b sp_GetParcel: unknown number → no row', 1;
+DECLARE @Wrong CHAR(22) = LOWER(@Token);
+INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = @ParcelNumber, @LabelToken = @Wrong;
+INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = @ParcelNumber, @LabelToken = '';
+INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = @ParcelNumber, @LabelToken = NULL;
+IF EXISTS (SELECT 1 FROM #Parcel) THROW 51049, 'T8c sp_GetParcel: wrong token (also in other case), empty or NULL → no row', 1;
+PRINT 'ok  T8c sp_GetParcel: only with the right token';
+
+-- idempotency: the same key + data → the first parcel and token; other data → 2; nothing new is saved
+DECLARE @First CHAR(13), @FirstToken CHAR(22), @Again CHAR(13), @AgainToken CHAR(22), @Hash2 BINARY(32) = HASHBYTES('SHA2_256', 'request 2');
+SET @Key = NEWID();
+SELECT TOP (1) @Code = PointCode FROM dbo.Points WHERE City = N'Kraków';
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
+    @PointCode = @Code, @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001',
+    @ParcelNumber = @First OUTPUT, @LabelToken = @FirstToken OUTPUT;
+IF @rc <> 0 OR @First IS NULL OR @FirstToken <> @Token COLLATE Latin1_General_100_BIN2 THROW 51050, 'T9 a new key saves a parcel with the given token', 1;
+SET @m = (SELECT COUNT(*) FROM dbo.Parcels);
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = 'another-token-22-chars',
+    @PointCode = @Code, @BoxSize = 'S', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001',
+    @ParcelNumber = @Again OUTPUT, @LabelToken = @AgainToken OUTPUT;
+IF @rc <> 0 OR @Again <> @First OR @AgainToken <> @FirstToken COLLATE Latin1_General_100_BIN2 THROW 51051, 'T9 the same key + data should return the first parcel and token', 1;
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash2, @NewLabelToken = 'another-token-22-chars',
+    @PointCode = @Code, @BoxSize = 'L', @PackValuePln = 0, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1690,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001',
+    @ParcelNumber = @Again OUTPUT, @LabelToken = @AgainToken OUTPUT;
+IF @rc <> 2 OR @Again IS NOT NULL OR @AgainToken IS NOT NULL THROW 51052, 'T9 the same key + other data should return 2 and no parcel or token', 1;
+IF (SELECT COUNT(*) FROM dbo.Parcels) <> @m THROW 51053, 'T9 a repeated key must not save anything', 1;
+PRINT 'ok  T9 idempotency key: same data = the first parcel, other data = 2';
 PRINT 'ok  T8b sp_GetParcel: known number → the parcel, unknown → no row';
 
 ROLLBACK TRANSACTION;
@@ -128,7 +170,8 @@ BEGIN TRANSACTION;
 BEGIN TRY
     INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES (900009, 'ZZ-900009-A1-09', 'PPP', N'Sopot');
     DECLARE @C VARCHAR(15) = 'ZZ-900009-A1-09';
-    EXEC dbo.sp_SaveParcel
+    SET @Key = NEWID();
+    EXEC dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
         @PointCode = @C, @BoxSize = 'M', @PackValuePln = 10, @CodAmountGrosze = 2310, @TransferDescription = N'',
         @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1390,
         @RecipientCompanyName = N'Firma', @RecipientPhone = '1',
@@ -148,7 +191,8 @@ BEGIN TRANSACTION;
 BEGIN TRY
     INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES (900009, 'ZZ-900009-A1-09', 'PPP', N'Sopot');
     SET @C = 'ZZ-900009-A1-09';
-    EXEC dbo.sp_SaveParcel
+    SET @Key = NEWID();
+    EXEC dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
         @PointCode = @C, @BoxSize = 'M', @PackValuePln = 10, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1390,
         @RecipientFirstName = N'Jan', @RecipientPhone = '1',  -- first name only
         @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '1',
@@ -167,7 +211,8 @@ BEGIN TRANSACTION;
 BEGIN TRY
     INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES (900009, 'ZZ-900009-A1-09', 'PPP', N'Sopot');
     SET @C = 'ZZ-900009-A1-09';
-    EXEC dbo.sp_SaveParcel
+    SET @Key = NEWID();
+    EXEC dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
         @PointCode = @C, @BoxSize = 'M', @PackValuePln = 10, @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1390,
         @RecipientCompanyName = N'Firma', @RecipientPhone = '1',
         @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '1',

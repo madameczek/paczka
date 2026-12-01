@@ -30,11 +30,16 @@ GO
    Resolves the point by PointCode (case-insensitive) to fill PointId.
    Text parameters are NVARCHAR(4000): a parameter as wide as its column would cut a longer value silently
    ('ZZ-900001-A1-01XYZ' would become a valid code); now the INSERT fails with error 2628 instead.
-   Return value: 0 = saved; 1 = unknown PointCode (a business outcome, not an SQL error).
+   Return value: 0 = saved (or saved before, see below); 1 = unknown PointCode; 2 = @IdempotencyKey already used for
+   other data. 1 and 2 are business outcomes, not SQL errors.
+   A repeated @IdempotencyKey with the same @RequestHash saves nothing and returns the first parcel and its token.
    Validation of the fields is done by the services (FluentValidation); the table's CHECK
    constraints are the last line of defence.
    ------------------------------------------------------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_SaveParcel
+    @IdempotencyKey         UNIQUEIDENTIFIER,
+    @RequestHash            BINARY(32),
+    @NewLabelToken          CHAR(22),
     @PointCode        NVARCHAR(4000),
     @BoxSize                CHAR(1),
     @PackValuePln           INT,
@@ -66,14 +71,22 @@ CREATE OR ALTER PROCEDURE dbo.sp_SaveParcel
     @SenderOrders           NVARCHAR(4000) = NULL,
     @ParcelNumber               CHAR(13) = NULL OUTPUT,
     @PointId         INT = NULL OUTPUT,
-    @ResolvedPointCode VARCHAR(15) = NULL OUTPUT
+    @ResolvedPointCode VARCHAR(15) = NULL OUTPUT,
+    @LabelToken             CHAR(22) = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
     -- OUTPUT parameters arrive with the caller's value: reset them, or a stale @PointId would skip the unknown-point check
-    SELECT @ParcelNumber = NULL, @PointId = NULL, @ResolvedPointCode = NULL;
+    SELECT @ParcelNumber = NULL, @PointId = NULL, @ResolvedPointCode = NULL, @LabelToken = NULL;
+
+    DECLARE @FirstHash BINARY(32);
+    SELECT @ParcelNumber = ParcelNumber, @PointId = PointId, @ResolvedPointCode = PointCode, @LabelToken = LabelToken, @FirstHash = RequestHash
+    FROM dbo.Parcels
+    WHERE IdempotencyKey = @IdempotencyKey;
+    IF @FirstHash IS NOT NULL
+        GOTO AlreadySaved;
 
     IF LEN(TRIM(@PointCode)) BETWEEN 1 AND 15
         SELECT @PointId = PointId, @ResolvedPointCode = PointCode
@@ -85,13 +98,15 @@ BEGIN
 
     DECLARE @Saved TABLE (ParcelNumber CHAR(13) NOT NULL);
 
+    BEGIN TRY
     INSERT INTO dbo.Parcels
         (PointId, PointCode, BoxSize, PackValuePln, CodAmountGrosze, TransferDescription,
          Insurance, PackPaid, PackPriceGrosze,
          RecipientFirstName, RecipientLastName, RecipientCompanyName, RecipientEmail, RecipientPhone,
          RecipientStreet, RecipientBuilding, RecipientFlat, RecipientCity, RecipientPostCode,
          SenderFirstName, SenderLastName, SenderCompanyName, SenderEmail, SenderPhone,
-         SenderStreet, SenderBuilding, SenderFlat, SenderCity, SenderPostCode, SenderOrders)
+         SenderStreet, SenderBuilding, SenderFlat, SenderCity, SenderPostCode, SenderOrders,
+         IdempotencyKey, RequestHash, LabelToken)
     OUTPUT inserted.ParcelNumber INTO @Saved (ParcelNumber)  -- the new row's own number: safe under concurrent calls
     VALUES
         (@PointId, @ResolvedPointCode, @BoxSize, @PackValuePln, @CodAmountGrosze, NULLIF(@TransferDescription, N''),
@@ -99,20 +114,41 @@ BEGIN
          NULLIF(@RecipientFirstName, N''), NULLIF(@RecipientLastName, N''), NULLIF(@RecipientCompanyName, N''), NULLIF(@RecipientEmail, N''), @RecipientPhone,
          NULLIF(@RecipientStreet, N''), NULLIF(@RecipientBuilding, N''), NULLIF(@RecipientFlat, N''), NULLIF(@RecipientCity, N''), NULLIF(@RecipientPostCode, ''),
          NULLIF(@SenderFirstName, N''), NULLIF(@SenderLastName, N''), NULLIF(@SenderCompanyName, N''), @SenderEmail, @SenderPhone,
-         @SenderStreet, @SenderBuilding, NULLIF(@SenderFlat, N''), @SenderCity, @SenderPostCode, NULLIF(@SenderOrders, N''));
+         @SenderStreet, @SenderBuilding, NULLIF(@SenderFlat, N''), @SenderCity, @SenderPostCode, NULLIF(@SenderOrders, N''),
+         @IdempotencyKey, @RequestHash, @NewLabelToken);
+    END TRY
+    BEGIN CATCH
+        -- two calls with the same key at the same moment: the unique index lets one in, the other returns that parcel
+        IF ERROR_NUMBER() NOT IN (2601, 2627)
+            THROW;
+        SELECT @ParcelNumber = ParcelNumber, @PointId = PointId, @ResolvedPointCode = PointCode, @LabelToken = LabelToken, @FirstHash = RequestHash
+        FROM dbo.Parcels
+        WHERE IdempotencyKey = @IdempotencyKey;
+        IF @FirstHash IS NULL
+            THROW;  -- another unique index
+    END CATCH;
+    IF @FirstHash IS NOT NULL
+        GOTO AlreadySaved;
 
-    SELECT @ParcelNumber = ParcelNumber FROM @Saved;
+    SELECT @ParcelNumber = ParcelNumber, @LabelToken = @NewLabelToken FROM @Saved;
     RETURN 0;
+
+AlreadySaved:
+    IF @FirstHash = @RequestHash
+        RETURN 0;
+    SELECT @ParcelNumber = NULL, @PointId = NULL, @ResolvedPointCode = NULL, @LabelToken = NULL;
+    RETURN 2;
 END;
 GO
 
 /* ------------------------------------------------------------------------------------------------------------
    sp_GetParcel – added for REST GET /api/v1/labels/{parcelNumber}: a saved parcel by its number, so a label can be
    fetched again without creating a new parcel. Returns all the label needs (personal data too), with the point's
-   address. Empty result = unknown.
+   address. Empty result = unknown number or wrong token.
    ------------------------------------------------------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_GetParcel
-    @ParcelNumber VARCHAR(13)
+    @ParcelNumber VARCHAR(13),
+    @LabelToken VARCHAR(22)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -126,6 +162,6 @@ BEGIN
            p.CreatedAt
     FROM dbo.Parcels p
     JOIN dbo.Points o ON o.PointId = p.PointId
-    WHERE p.ParcelNumber = @ParcelNumber;  -- unique index UX_Parcels_ParcelNumber
+    WHERE p.ParcelNumber = @ParcelNumber AND p.LabelToken = @LabelToken;  -- unique index UX_Parcels_ParcelNumber
 END;
 GO

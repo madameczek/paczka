@@ -20,6 +20,7 @@ public static class ErrorCodes
     public const string RecipientPostCodeInvalid = "RECIPIENT_POSTCODE_INVALID";
     public const string CodAmountZero = "COD_AMOUNT_ZERO";
     public const string PointNotFound = "POINT_NOT_FOUND";
+    public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";
 
     /// <summary>A value longer than its database column.</summary>
     public const string FieldTooLong = "TOO_LONG";
@@ -43,6 +44,7 @@ public static class ErrorCodes
         [RecipientPostCodeInvalid] = "The recipient postcode is not valid.",
         [CodAmountZero] = "The cash on delivery amount must not be zero.",
         [PointNotFound] = "The pick-up point does not exist.",
+        [IdempotencyKeyReused] = "The idempotency key was already used for a different request.",
     };
 
     /// <summary>The message for a code.</summary>

@@ -14,14 +14,14 @@ public sealed class GetLabelQueryTests
 
     public GetLabelQueryTests()
     {
-        _store.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample() with { PackPriceGrosze = 1190 });
+        _store.GetAsync("PA00000010016", StoredParcels.Token, Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample() with { PackPriceGrosze = 1190 });
         _pdf.Render(Arg.Any<StoredParcel>()).Returns([7]);
     }
 
     [Fact]
     public async Task HandleAsync_KnownNumber_TheSameLabelWithoutSavingAnything()
     {
-        var label = await Query.HandleAsync("PA00000010016", Ct);
+        var label = await Query.HandleAsync("PA00000010016", StoredParcels.Token, Ct);
 
         label.Should().BeEquivalentTo(new { ParcelNumber = "PA00000010016", PriceGrosze = 1190, PointCode = "ZZ-900001", PointId = 900001 });
         label!.Pdf.Should().Equal(7);
@@ -37,6 +37,14 @@ public sealed class GetLabelQueryTests
     [InlineData("PA+0000010016")]   // a sign
     public async Task HandleAsync_UnknownOrMalformed_Null(string number)
     {
-        (await Query.HandleAsync(number, Ct)).Should().BeNull();
+        (await Query.HandleAsync(number, StoredParcels.Token, Ct)).Should().BeNull();
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("abcdefghijklmnopqrstuv")] // well-formed, wrong
+    public async Task HandleAsync_MissingOrWrongToken_Null(string? token) =>
+        (await Query.HandleAsync("PA00000010016", token, Ct)).Should().BeNull();
 }

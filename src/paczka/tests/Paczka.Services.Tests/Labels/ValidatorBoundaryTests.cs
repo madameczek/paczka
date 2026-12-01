@@ -11,7 +11,7 @@ namespace Paczka.Services.Tests.Labels;
 public sealed class ValidatorBoundaryTests
 {
     private static string? FirstCode(LabelRequest request) =>
-        new CreateLabelValidator().Validate(new CreateLabelCommand(request)).Errors.FirstOrDefault()?.ErrorCode;
+        new CreateLabelValidator().Validate(new CreateLabelCommand(request, Guid.NewGuid())).Errors.FirstOrDefault()?.ErrorCode;
 
     private static LabelRequest Sample => TestData.SampleLabelRequest();
 

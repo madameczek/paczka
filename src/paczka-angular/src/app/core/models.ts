@@ -49,6 +49,8 @@ export interface LabelRequest {
 /** A label (201 Created, or GET /labels/{parcelNumber}). */
 export interface LabelResponse {
   parcelNumber: string;
+  /** Secret that opens the label again. */
+  token: string;
   /** PLN */
   price: number;
   /** base64 */

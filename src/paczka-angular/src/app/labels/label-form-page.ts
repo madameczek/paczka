@@ -41,6 +41,9 @@ export class LabelFormPage {
 
   /** True while the label call runs – the button is disabled, so a double click cannot create two parcels (E11). */
   readonly sending = signal(false);
+  /** The last request sent and its idempotency key: a retry of the same data reuses the key, changed data gets a new one. */
+  private lastSent: { body: string; key: string } | null = null;
+
   /** A problem with the whole form (service down, unknown code from the server …). */
   readonly formError = signal<string | null>(null);
   readonly lookup = signal<PointLookup>({ state: 'empty' });
@@ -126,10 +129,12 @@ export class LabelFormPage {
       return;
     }
     this.sending.set(true);
-    this.api.createLabel(this.toRequest()).subscribe({
+    const request = this.toRequest();
+    this.api.createLabel(request, this.keyFor(request)).subscribe({
       next: (label) => {
         // the label travels with the navigation state (no second download; kept on reload); a fresh link uses GET
-        this.router.navigate(['/labels', label.parcelNumber], { state: { label } });
+        // the token goes after '#': browsers never send that part to a server
+        this.router.navigate(['/labels', label.parcelNumber], { fragment: label.token, state: { label } });
       },
       error: (e: HttpErrorResponse) => {
         this.sending.set(false);
@@ -181,6 +186,14 @@ export class LabelFormPage {
     const control: AbstractControl | null = this.form.get(path);
     control?.setErrors({ ...(control.errors ?? {}), server: message });
     control?.markAsTouched();
+  }
+
+  private keyFor(request: LabelRequest): string {
+    const body = JSON.stringify(request);
+    if (this.lastSent?.body !== body) {
+      this.lastSent = { body, key: crypto.randomUUID() };
+    }
+    return this.lastSent.key;
   }
 
   private toRequest(): LabelRequest {

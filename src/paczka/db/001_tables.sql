@@ -80,6 +80,12 @@ CREATE TABLE dbo.Parcels
     SenderPostCode          VARCHAR(10)   NOT NULL,  -- VARCHAR(10), not CHAR(6): the format is checked by the API
     SenderOrders            NVARCHAR(100) NULL,
 
+    -- duplicate protection: the caller's key (unique index below) and the SHA-256 of the request it was first used for
+    IdempotencyKey  UNIQUEIDENTIFIER NOT NULL,
+    RequestHash     BINARY(32)      NOT NULL,
+    -- the secret that opens the label; binary collation: case-sensitive
+    LabelToken      CHAR(22) COLLATE Latin1_General_100_BIN2 NOT NULL CONSTRAINT CK_Parcels_LabelToken CHECK (LEN(LabelToken) = 22),
+
     CreatedAt       DATETIME2(3)    NOT NULL CONSTRAINT DF_Parcels_CreatedAt DEFAULT (SYSUTCDATETIME()),
 
     -- A CHECK rejects only FALSE, not UNKNOWN: LEN(NULL) > 0 is UNKNOWN, so every text is wrapped in ISNULL.
@@ -97,4 +103,7 @@ CREATE TABLE dbo.Parcels
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Parcels_ParcelNumber' AND object_id = OBJECT_ID(N'dbo.Parcels'))
     CREATE UNIQUE INDEX UX_Parcels_ParcelNumber ON dbo.Parcels (ParcelNumber);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Parcels_IdempotencyKey' AND object_id = OBJECT_ID(N'dbo.Parcels'))
+    CREATE UNIQUE INDEX UX_Parcels_IdempotencyKey ON dbo.Parcels (IdempotencyKey);
 GO

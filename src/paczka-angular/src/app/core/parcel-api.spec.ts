@@ -32,12 +32,21 @@ describe('ParcelApi', () => {
     http.expectOne(`${base}/points/WS%201%2F2`).flush({});
   });
 
+  it('label: the token in a header, not in the URL', () => {
+    api.label('PA00000010016', 'secret').subscribe();
+
+    const req = http.expectOne(`${base}/labels/PA00000010016`);
+    expect(req.request.headers.get('Label-Token')).toBe('secret');
+    req.flush({});
+  });
+
   it('createLabel: POST /labels with the request as JSON', () => {
     const request = { pointCode: 'WS-1', sender: {}, recipient: {}, boxSize: 'M' as const, packValue: 100, insurance: false };
-    api.createLabel(request).subscribe();
+    api.createLabel(request, 'key-1').subscribe();
 
     const req = http.expectOne(`${base}/labels`);
     expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('Idempotency-Key')).toBe('key-1');
     expect(req.request.body).toEqual(request);
     req.flush({});
   });
