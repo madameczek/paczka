@@ -11,6 +11,7 @@ API only checks that the connection string is set; a missing database shows up a
 | `000_create_database.sql` | `master` | creates the database with collation `Polish_100_CI_AS`, compatibility level 160 |
 | `001_tables.sql` | target DB | `Points`, `Parcels` – creates missing tables only; no data |
 | `003_procs.sql` | target DB | `sp_GetPoints`, `sp_SaveParcel`, `sp_GetParcel` |
+| `seed/cash_on_delivery.sql` | target DB | demo data, only by hand (see Points) |
 | `tests/procs_test.sql` | `*_Test` DB only | checks of the procedures; refuses to run anywhere else |
 
 All scripts can be run more than once. The database name is the sqlcmd variable `$(DatabaseName)`.
@@ -66,6 +67,13 @@ The repository has no point data. Load your own into `dbo.Points` before startin
 ```sql
 INSERT INTO dbo.Points (PointId, PointCode, City, ZipCode, StreetName, BuildingNumber, Latitude, Longitude, OpeningHours)
 VALUES (900001, 'ZZ-900001', N'Warszawa', '00-001', N'Przykładowa', N'1', 52.2297000, 21.0122000, N'Pn-Pt:09:00-18:00');
+```
+
+`CashOnDelivery` says whether a point takes parcels with cash on delivery; it is off unless set. For a demo, this switches
+it on for half of the points of each city:
+
+```powershell
+pwsh tools/db.ps1 -Database paczka -File src/paczka/db/seed/cash_on_delivery.sql
 ```
 
 ## Check and test

@@ -8,7 +8,7 @@ import { Message } from '../core/i18n/i18n';
 export const POSTCODE = /^[0-9]{2}-[0-9]{3}$/;
 export const PHONE = /^\+?[0-9][0-9 \-]{5,18}$/;
 
-/** On a party group: first + last name, or a company name (API 105 / 117). Error shown on firstName. */
+/** On a party group: first + last name, or a company name. Error shown on firstName. */
 export const nameOrCompany: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const v = group.value as { firstName?: string; lastName?: string; companyName?: string };
   const has = (s?: string) => !!s && s.trim() !== '';
@@ -39,7 +39,12 @@ export function amount(min: number, max: number): ValidatorFn {
   };
 }
 
-/** On the form: a COD amount needs a transfer description (API 121). Error shown on transferDescription. */
+/** A COD amount needs a point that offers it. `offered` is asked at every check; undefined = no point chosen yet. */
+export function codOffered(offered: () => boolean | undefined): ValidatorFn {
+  return (control: AbstractControl) => (offered() === false && (control.value as string)?.trim() ? { codUnavailable: true } : null);
+}
+
+/** On the form: a COD amount needs a transfer description. Error shown on transferDescription. */
 export const transferDescriptionWithCod: ValidatorFn = (form: AbstractControl): ValidationErrors | null => {
   const cod = parseAmount(form.get('cashOnDeliveryAmount')?.value as string);
   const description = form.get('transferDescription');
@@ -61,6 +66,7 @@ export function errorMessage(errors: ValidationErrors | null | undefined): Messa
   if (errors['maxlength']) return { key: 'error.tooLong', params: { max: (errors['maxlength'] as { requiredLength: number }).requiredLength } };
   if (errors['postcode']) return { key: 'error.postCode' };
   if (errors['phone']) return { key: 'error.phone' };
+  if (errors['codUnavailable']) return { key: 'error.codUnavailable' };
   if (errors['number']) return { key: 'error.number' };
   if (errors['decimals']) return { key: 'error.decimals' };
   if (errors['range']) return { key: 'error.range' };

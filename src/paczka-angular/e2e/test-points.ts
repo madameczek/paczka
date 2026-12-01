@@ -8,6 +8,7 @@ export const CITY = 'Kraków';
 export interface TestPoint {
   pointCode: string;
   city: string;
+  cashOnDelivery: boolean;
 }
 
 /** All points of the test city, as the API returns them. */
@@ -22,6 +23,13 @@ export async function cityPoints(request: APIRequestContext): Promise<TestPoint[
 /** A point that exists in the database. */
 export async function anyPoint(request: APIRequestContext): Promise<TestPoint> {
   return (await cityPoints(request))[0];
+}
+
+/** A point with / without cash on delivery (db/seed/cash_on_delivery.sql). */
+export async function pointWithCod(request: APIRequestContext, cashOnDelivery: boolean): Promise<TestPoint> {
+  const point = (await cityPoints(request)).find((p) => p.cashOnDelivery === cashOnDelivery);
+  expect(point, `a point in ${CITY} with cashOnDelivery = ${cashOnDelivery} – run db/seed/cash_on_delivery.sql`).toBeDefined();
+  return point!;
 }
 
 /** The form with the point already chosen. */

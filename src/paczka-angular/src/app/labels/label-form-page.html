@@ -80,6 +80,7 @@
             <code>{{ p.pointCode }}</code>
             <div>{{ p.streetName }} {{ p.buildingNumber }}, {{ p.zipCode }} {{ p.city }}</div>
             @if (p.openingHours) { <div class="small text-muted">{{ p.openingHours }}</div> }
+            <div class="small" data-testid="point-cod">{{ t(p.cashOnDelivery ? 'point.codYes' : 'point.codNo') }}</div>
           </div>
         }
         @switch (linkError()) {

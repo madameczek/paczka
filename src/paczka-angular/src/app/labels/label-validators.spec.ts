@@ -53,7 +53,7 @@ describe('transferDescriptionWithCod', () => {
       { validators: transferDescriptionWithCod },
     );
 
-  it('COD amount without a description → error on the description (API 121)', () => {
+  it('COD amount without a description → error on the description', () => {
     expect(form('23,10', '').get('transferDescription')?.errors).toEqual({ requiredWithCod: true });
   });
 

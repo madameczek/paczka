@@ -40,7 +40,7 @@ All errors are `ProblemDetails`.
 |---|---|
 | 400 | wrong fields, all at once in `errors` |
 | 404 | unknown point; unknown label, or a missing or wrong token |
-| 422 | a business rule, with a `code` such as `POINT_NOT_FOUND` or `IDEMPOTENCY_KEY_REUSED` |
+| 422 | a business rule, with a `code` such as `POINT_NOT_FOUND`, `COD_NOT_AVAILABLE` or `IDEMPOTENCY_KEY_REUSED` |
 | 429 | too many labels from one client, `code` = `RATE_LIMITED`, header `Retry-After` |
 | 503 | the database cannot be reached |
 

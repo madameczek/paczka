@@ -27,6 +27,7 @@ const CODES: Record<string, { field: string | null; key: TextKey }> = {
   RECIPIENT_POSTCODE_INVALID: { field: 'recipient.postCode', key: 'error.postCode' },
   COD_AMOUNT_ZERO: { field: 'cashOnDeliveryAmount', key: 'error.codZero' },
   POINT_NOT_FOUND: { field: 'pointCode', key: 'error.unknownPoint' },
+  COD_NOT_AVAILABLE: { field: 'cashOnDeliveryAmount', key: 'error.codUnavailable' },
   IDEMPOTENCY_KEY_REUSED: { field: null, key: 'error.keyReused' },
 };
 

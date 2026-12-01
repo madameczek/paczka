@@ -15,7 +15,7 @@ import { PointSearch } from '../points/point-search';
 import { PointsDialog } from '../points/points-dialog';
 import { LabelSummary } from './label-summary';
 import { Stepper } from './stepper';
-import { PHONE, POSTCODE, amount, errorMessage, nameOrCompany, requiredText, transferDescriptionWithCod } from './label-validators';
+import { PHONE, POSTCODE, amount, codOffered, errorMessage, nameOrCompany, requiredText, transferDescriptionWithCod } from './label-validators';
 
 /** The checked data of step 1, shown in step 2 and sent from there. */
 interface Confirmed {
@@ -52,7 +52,7 @@ export class LabelFormPage {
   ];
   readonly showTestData = !environment.production;
 
-  /** True while the label call runs – the button is disabled, so a double click cannot create two parcels (E11). */
+  /** True while the label call runs – the button is disabled, so a double click cannot create two parcels. */
   readonly sending = signal(false);
   /** The last request sent and its idempotency key: a retry of the same data reuses the key, changed data gets a new one. */
   private lastSent: { body: string; key: string } | null = null;
@@ -101,7 +101,7 @@ export class LabelFormPage {
       recipient: this.party(false),
       boxSize: ['M' as BoxSize, requiredText],
       packValue: ['0', [requiredText, amount(0, 999_999)]],
-      cashOnDeliveryAmount: ['', [amount(0.01, 9_999.99)]],
+      cashOnDeliveryAmount: ['', [amount(0.01, 9_999.99), codOffered(() => this.point()?.cashOnDelivery)]],
       transferDescription: ['', [Validators.maxLength(100)]],
       insurance: [false],
       orderReference: ['', [Validators.maxLength(100)]],
@@ -146,6 +146,7 @@ export class LabelFormPage {
     this.point.set(point);
     this.linkError.set(null);
     this.form.controls.pointCode.setValue(point.pointCode);
+    this.form.controls.cashOnDeliveryAmount.updateValueAndValidity(); // its rule depends on the point
   }
 
   /** Error text for a control in the current language, shown once the field was touched or the form submitted. */

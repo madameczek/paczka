@@ -57,7 +57,7 @@ internal sealed class LabelsEndpoints : IApiEndpoint
             .WithName("CreateLabel")
             .WithTags("Labels")
             .WithSummary("Create a parcel and its label")
-            .WithDescription("The Idempotency-Key header (a UUID made by the client) is required: the same key with the same data returns the first parcel, with other data 422 IDEMPOTENCY_KEY_REUSED. Fetch the label again with GET /labels/{parcelNumber} and the token of this answer. Price: S 11.90, M 13.90, L 16.90 PLN. Amounts in PLN; COD (cashOnDeliveryAmount) needs a transferDescription.")
+            .WithDescription("The Idempotency-Key header (a UUID made by the client) is required: the same key with the same data returns the first parcel, with other data 422 IDEMPOTENCY_KEY_REUSED. Fetch the label again with GET /labels/{parcelNumber} and the token of this answer. Price: S 11.90, M 13.90, L 16.90 PLN. Amounts in PLN; COD (cashOnDeliveryAmount) needs a transferDescription and a point that offers it (422 COD_NOT_AVAILABLE otherwise).")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)

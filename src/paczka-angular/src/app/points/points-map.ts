@@ -165,6 +165,7 @@ export class PointsMap implements OnDestroy {
     box.append(el('div', 'text-muted', `${p.zipCode ?? ''} ${p.city}`.trim()));
     if (p.location) box.append(el('div', 'fst-italic', p.location));
     if (p.openingHours) box.append(el('div', undefined, this.t('map.hours', { hours: p.openingHours })));
+    box.append(el('div', undefined, this.t(p.cashOnDelivery ? 'point.codYes' : 'point.codNo')));
     const select = el('button', 'btn btn-sm btn-primary mt-2', this.t('points.choose')) as HTMLButtonElement;
     select.type = 'button';
     select.addEventListener('click', () => this.selected.emit(p));

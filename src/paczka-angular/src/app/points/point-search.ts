@@ -32,7 +32,7 @@ type Search = { state: 'idle' | 'loading' | 'error'; query: string } | { state: 
           <li class="list-group-item list-group-item-action" role="option" [id]="listId() + '-' + i"
               [class.marked]="i === active()" [attr.aria-selected]="i === active()" (click)="choose(p)">
             <span class="fw-semibold">{{ p.city }}</span>, {{ p.streetName }} {{ p.buildingNumber }}
-            <span class="small text-body-secondary">{{ p.zipCode }} · {{ p.pointCode }}</span>
+            <span class="small text-body-secondary">{{ p.zipCode }} · {{ p.pointCode }}@if (p.cashOnDelivery) { · {{ t('point.cod') }} }</span>
           </li>
         }
       </ul>

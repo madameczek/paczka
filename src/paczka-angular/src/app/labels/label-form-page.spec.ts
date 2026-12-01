@@ -133,6 +133,43 @@ describe('LabelFormPage', () => {
     expect(harness.routeNativeElement!.querySelector('[data-testid="total"]')!.textContent).toBe('11,90 zł');
   });
 
+  it('cash on delivery only at a point that offers it: the error comes and goes with the point', async () => {
+    const page = await create();
+    const other: Point = { ...point, pointCode: 'ZZ-900002', cashOnDelivery: true };
+    page.fillTestData();
+    page.form.patchValue({ cashOnDeliveryAmount: '45,50', transferDescription: 'T' });
+    page.form.controls.cashOnDeliveryAmount.markAsTouched();
+    expect(page.error('cashOnDeliveryAmount')).toBeNull();
+
+    page.choosePoint(point);
+    expect(page.error('cashOnDeliveryAmount')).toBe('Ten punkt nie obsługuje pobrania. Wybierz inny punkt albo usuń kwotę.');
+    page.next();
+    expect(page.step()).toBe(1);
+
+    page.choosePoint(other);
+    expect(page.error('cashOnDeliveryAmount')).toBeNull();
+    page.next();
+    await harness.fixture.whenStable();
+    expect(page.step()).toBe(2);
+  });
+
+  it('422 COD_NOT_AVAILABLE (the point changed meanwhile): back to step 1, the error on the amount, the point stays', async () => {
+    const page = await create();
+    page.form.patchValue({ cashOnDeliveryAmount: '45,50', transferDescription: 'T' });
+    page.choosePoint({ ...point, cashOnDelivery: true });
+    page.fillTestData();
+    page.next();
+    await harness.fixture.whenStable();
+
+    page.send();
+    post().flush({ code: 'COD_NOT_AVAILABLE' }, { status: 422, statusText: 'Unprocessable' });
+    await harness.fixture.whenStable();
+
+    expect(page.step()).toBe(1);
+    expect(page.point()).not.toBeNull();
+    expect(page.error('cashOnDeliveryAmount')).toContain('Ten punkt nie obsługuje pobrania');
+  });
+
   it('422 about the point: back to step 1, the point is gone, its error on the field', async () => {
     const page = await create();
     await toSummary(page);

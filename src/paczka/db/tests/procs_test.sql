@@ -1,4 +1,4 @@
--- Tests of the procedures . Run: pwsh tools/db.ps1 -Test
+-- Tests of the procedures. Run: pwsh tools/db.ps1 -Test
 -- db.ps1 runs this in a throwaway database (<db>_Test: scripts 000–003) and drops it afterwards,
 -- so identity values and locks never touch the real database. Inside, the main part still runs in one
 -- transaction; expected errors each get their own (with XACT_ABORT ON an error dooms the transaction).
@@ -21,6 +21,7 @@ INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES
     (900001, 'ZZ-900001-A1-01', 'PPP', N'Warszawa'),
     (900002, 'ZZ-900002-A1-02', 'PPP', N'Warszawa'),
     (900003, 'ZZ-900003-A1-03', 'PPP', N'Kraków');
+UPDATE dbo.Points SET CashOnDelivery = 1 WHERE PointId = 900002;  -- the others do not offer it
 
 /* ---- sp_GetPoints ---- */
 CREATE TABLE #Got (PointId INT, PointCode VARCHAR(15), City NVARCHAR(50), District NVARCHAR(50), Province NVARCHAR(30),
@@ -91,6 +92,28 @@ EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewL
     @ResolvedPointCode = @Resolved OUTPUT;
 IF @rc <> 0 OR @Resolved COLLATE Polish_100_CS_AS <> UPPER(@Code) THROW 51034, 'T7 lower-case code should resolve to the stored spelling', 1;
 IF (SELECT COUNT(*) FROM dbo.Parcels) <> @m + 1 THROW 51035, 'T7 an unknown point must not insert a row', 1;
+
+-- cash on delivery only where the point offers it
+SET @m = (SELECT COUNT(*) FROM dbo.Parcels);
+SET @Key = NEWID();
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
+    @PointCode = 'ZZ-900003-A1-03', @BoxSize = 'S', @PackValuePln = 0, @CodAmountGrosze = 2310, @TransferDescription = N'T',
+    @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001',
+    @ParcelNumber = @StaleCode OUTPUT, @PointId = @StaleId OUTPUT;
+IF @rc <> 3 OR @StaleId IS NOT NULL OR @StaleCode IS NOT NULL OR (SELECT COUNT(*) FROM dbo.Parcels) <> @m
+    THROW 51041, 'T7d COD at a point without it should return 3 and save nothing', 1;
+SET @Key = NEWID();
+EXEC @rc = dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,
+    @PointCode = 'ZZ-900002-A1-02', @BoxSize = 'S', @PackValuePln = 0, @CodAmountGrosze = 2310, @TransferDescription = N'T',
+    @Insurance = 0, @PackPaid = 0, @PackPriceGrosze = 1190,
+    @RecipientCompanyName = N'Firma', @RecipientPhone = '500600700',
+    @SenderCompanyName = N'Firma', @SenderEmail = N'a@b.pl', @SenderPhone = '500600701',
+    @SenderStreet = N'Polna', @SenderBuilding = N'1', @SenderCity = N'Kraków', @SenderPostCode = '30-001';
+IF @rc <> 0 OR (SELECT COUNT(*) FROM dbo.Parcels) <> @m + 1 THROW 51042, 'T7d COD at a point that offers it should be saved', 1;
+PRINT 'ok  T7d COD only at a point that offers it: 3 without a row / saved';
 PRINT 'ok  T7 unknown point = 1 without a row; stale OUTPUT values reset; over-long code = 1; lower-case code accepted';
 
 -- check digit: the same numbers as in ParcelNumberFormatTests.cs
@@ -168,7 +191,7 @@ DECLARE @Err INT;
 SET @Err = 0;
 BEGIN TRANSACTION;
 BEGIN TRY
-    INSERT INTO dbo.Points (PointId, PointCode, PointType, City) VALUES (900009, 'ZZ-900009-A1-09', 'PPP', N'Sopot');
+    INSERT INTO dbo.Points (PointId, PointCode, PointType, City, CashOnDelivery) VALUES (900009, 'ZZ-900009-A1-09', 'PPP', N'Sopot', 1);
     DECLARE @C VARCHAR(15) = 'ZZ-900009-A1-09';
     SET @Key = NEWID();
     EXEC dbo.sp_SaveParcel @IdempotencyKey = @Key, @RequestHash = @Hash, @NewLabelToken = @Token,

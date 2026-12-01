@@ -74,7 +74,7 @@
                   <code>{{ p.pointCode }}</code>
                 }
               </td>
-              <td>{{ p.streetName }} {{ p.buildingNumber }}<br /><span class="text-muted small">{{ p.zipCode }} {{ p.city }}</span></td>
+              <td>{{ p.streetName }} {{ p.buildingNumber }}<br /><span class="text-muted small">{{ p.zipCode }} {{ p.city }}@if (p.cashOnDelivery) { · {{ t('point.cod') }} }</span></td>
               <td class="d-none d-lg-table-cell small">{{ p.openingHours }}</td>
               <td class="text-end">
                 <button type="button" class="btn btn-sm btn-outline-primary" [attr.aria-label]="t('points.choosePoint', { code: p.pointCode })"

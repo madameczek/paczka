@@ -10,7 +10,7 @@ summary and get a PDF label. A proof of concept – domestic parcels, point to p
   A separate page lists the points of a town next to the map.
 - **PDF label** – parcel number with a check digit, Code 128 barcode, sender, recipient and point. It is drawn on request
   from the saved parcel; no files are stored.
-- **Optional services** – declared value, insurance, cash on delivery.
+- **Optional services** – declared value, insurance, cash on delivery (at points that offer it).
 - **Polish and English**, switched without a reload. Checked with AXE (WCAG AA) on desktop and phone size.
 
 ## How it is built

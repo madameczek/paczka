@@ -67,5 +67,6 @@ npm run e2e                        # end to end (Playwright), desktop and phone 
 ```
 
 The end-to-end tests start the API and the app, or use the running ones. They need a database with points and **save two
-parcels** in it per run. They take their points from the API. Do not run them several times within a minute against an API with
+parcels** in it per run. They take their points from the API; some in Kraków must offer
+cash on delivery and some not ([seed](../paczka/db/README.md#points)). Do not run them several times within a minute against an API with
 the default rate limit.

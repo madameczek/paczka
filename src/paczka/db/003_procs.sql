@@ -31,7 +31,7 @@ GO
    Text parameters are NVARCHAR(4000): a parameter as wide as its column would cut a longer value silently
    ('ZZ-900001-A1-01XYZ' would become a valid code); now the INSERT fails with error 2628 instead.
    Return value: 0 = saved (or saved before, see below); 1 = unknown PointCode; 2 = @IdempotencyKey already used for
-   other data. 1 and 2 are business outcomes, not SQL errors.
+   other data; 3 = the point does not offer cash on delivery. 1 to 3 are business outcomes, not SQL errors.
    A repeated @IdempotencyKey with the same @RequestHash saves nothing and returns the first parcel and its token.
    Validation of the fields is done by the services (FluentValidation); the table's CHECK
    constraints are the last line of defence.
@@ -88,13 +88,20 @@ BEGIN
     IF @FirstHash IS NOT NULL
         GOTO AlreadySaved;
 
+    DECLARE @CodOffered BIT;
     IF LEN(TRIM(@PointCode)) BETWEEN 1 AND 15
-        SELECT @PointId = PointId, @ResolvedPointCode = PointCode
+        SELECT @PointId = PointId, @ResolvedPointCode = PointCode, @CodOffered = CashOnDelivery
         FROM dbo.Points
         WHERE PointCode = CAST(TRIM(@PointCode) AS VARCHAR(15));
 
     IF @PointId IS NULL
         RETURN 1;  -- unknown PointCode
+
+    IF @CodAmountGrosze IS NOT NULL AND @CodOffered = 0
+    BEGIN
+        SELECT @PointId = NULL, @ResolvedPointCode = NULL;
+        RETURN 3;  -- no cash on delivery at this point
+    END;
 
     DECLARE @Saved TABLE (ParcelNumber CHAR(13) NOT NULL);
 

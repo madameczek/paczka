@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CITY, anyPoint, fillForm, openForm, openSummary } from './test-points';
+import { CITY, anyPoint, fillForm, openForm, openSummary, pointWithCod } from './test-points';
 
 test.describe('Nadaj paczkę', () => {
   let pointCode: string;
@@ -22,8 +22,19 @@ test.describe('Nadaj paczkę', () => {
     expect(posted).toBe(false);
   });
 
-  test('COD without a transfer description is stopped in the browser', async ({ page }) => {
-    await fillForm(page, pointCode);
+  test('COD at a point that does not offer it is stopped in the browser', async ({ page, request }) => {
+    await fillForm(page, (await pointWithCod(request, false)).pointCode);
+    await expect(page.getByTestId('point-cod')).toHaveText('Bez pobrania');
+    await page.getByLabel('Pobranie (zł)').fill('45,50');
+    await page.getByLabel('Tytuł przelewu').fill('T');
+    await page.getByRole('button', { name: 'Dalej' }).click();
+
+    await expect(page.getByLabel('Pobranie (zł)')).toBeFocused();
+    await expect(page.getByText('Ten punkt nie obsługuje pobrania.')).toBeVisible();
+  });
+
+  test('COD without a transfer description is stopped in the browser', async ({ page, request }) => {
+    await fillForm(page, (await pointWithCod(request, true)).pointCode);
     await page.getByLabel('Pobranie (zł)').fill('45,50');
     await page.getByRole('button', { name: 'Dalej' }).click();
 
@@ -116,8 +127,9 @@ test.describe('Nadaj paczkę', () => {
   });
 
   // Creates one real parcel in the connected database per run.
-  test('full flow: form → summary → 201 → label with PDF; reload shows the same parcel', async ({ page }) => {
-    await fillForm(page, pointCode);
+  test('full flow: form → summary → 201 → label with PDF; reload shows the same parcel', async ({ page, request }) => {
+    await fillForm(page, (await pointWithCod(request, true)).pointCode);
+    await expect(page.getByTestId('point-cod')).toHaveText('Pobranie dostępne');
     await page.getByLabel('Pobranie (zł)').fill('12,34');
     await page.getByLabel('Tytuł przelewu').fill('E2E Angular');
     await page.getByRole('button', { name: 'Dalej' }).click();
@@ -135,7 +147,7 @@ test.describe('Nadaj paczkę', () => {
     await expect(page.locator('iframe[title="Etykieta PDF"]')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Pobierz PDF' })).toHaveAttribute('download', `etykieta-${parcel}.pdf`);
 
-    // reload: the browser keeps the navigation state, so the label is shown again – and nothing is POSTed (E11)
+    // reload: the browser keeps the navigation state, so the label is shown again – and nothing is POSTed
     let postedAgain = false;
     page.on('request', (r) => { if (r.method() === 'POST') postedAgain = true; });
     await page.reload();

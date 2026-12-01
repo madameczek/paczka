@@ -79,14 +79,17 @@ public sealed class CreateLabelHandlerTests
         _pdf.Received(1).Render(stored);
     }
 
-    [Fact]
-    public async Task HandleAsync_StoreSaysUnknownPoint_PointNotFound()
+    [Theory]
+    [InlineData("POINT_NOT_FOUND", "The pick-up point does not exist.")]
+    [InlineData("COD_NOT_AVAILABLE", "The pick-up point does not offer cash on delivery.")]
+    public async Task HandleAsync_StoreRefuses_ItsCodeAndMessage(string code, string message)
     {
-        _store.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>()).Returns(Shared.Core.Result<SavedParcel>.Failure("POINT_NOT_FOUND", "The pick-up point does not exist."));
+        ErrorCodes.MessageFor(code).Should().Be(message);
+        _store.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>()).Returns(Shared.Core.Result<SavedParcel>.Failure(code, message));
 
         var result = await Handler.HandleAsync(new CreateLabelCommand(TestData.SampleLabelRequest(), StoredParcels.Key), Ct);
 
-        result.Error.Should().Be(new Shared.Core.Error("POINT_NOT_FOUND", "The pick-up point does not exist."));
+        result.Error.Should().Be(new Shared.Core.Error(code, message));
         _pdf.DidNotReceive().Render(Arg.Any<StoredParcel>());
     }
 

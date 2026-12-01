@@ -24,6 +24,7 @@ public sealed record Point
     /// <summary>Free-text description of where the point is.</summary>
     public string? Location { get; init; }
 
+    /// <summary>Parcels with cash on delivery can be sent to this point.</summary>
     public bool CashOnDelivery { get; init; }
     public bool Available { get; init; }
 }

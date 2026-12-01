@@ -13,6 +13,7 @@ internal sealed class DapperParcelStore(SqlConnectionFactory connections) : IPar
     // return values of sp_SaveParcel
     private const int PointNotFound = 1;
     private const int IdempotencyKeyReused = 2;
+    private const int CodNotAvailable = 3;
 
     public async Task<Result<SavedParcel>> SaveAsync(ParcelToSave parcel, CancellationToken ct)
     {
@@ -63,6 +64,7 @@ internal sealed class DapperParcelStore(SqlConnectionFactory connections) : IPar
         {
             PointNotFound => Failure(ErrorCodes.PointNotFound),
             IdempotencyKeyReused => Failure(ErrorCodes.IdempotencyKeyReused),
+            CodNotAvailable => Failure(ErrorCodes.CodNotAvailable),
             _ => Result<SavedParcel>.Success(new SavedParcel(p.Get<string>("ParcelNumber"), p.Get<string>("LabelToken"))),
         };
 
