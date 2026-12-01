@@ -1,4 +1,4 @@
-import { APIRequestContext, expect } from '@playwright/test';
+import { APIRequestContext, Page, expect } from '@playwright/test';
 
 // The points live only in the database, so the tests ask the API for them – no real point is written in the repo.
 const API = 'http://localhost:5080/api/v1';
@@ -22,4 +22,23 @@ export async function cityPoints(request: APIRequestContext): Promise<TestPoint[
 /** A point that exists in the database. */
 export async function anyPoint(request: APIRequestContext): Promise<TestPoint> {
   return (await cityPoints(request))[0];
+}
+
+/** The form with the point already chosen. */
+export async function openForm(page: Page, pointCode: string): Promise<void> {
+  await page.goto(`/?code=${pointCode}`);
+  await expect(page.getByTestId('selected-point')).toContainText(pointCode);
+}
+
+/** Step 1 with the development test data. */
+export async function fillForm(page: Page, pointCode: string): Promise<void> {
+  await openForm(page, pointCode);
+  await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
+}
+
+/** Step 2. */
+export async function openSummary(page: Page, pointCode: string): Promise<void> {
+  await fillForm(page, pointCode);
+  await page.getByRole('button', { name: 'Dalej' }).click();
+  await expect(page.getByRole('heading', { name: 'Podsumowanie' })).toBeFocused();
 }

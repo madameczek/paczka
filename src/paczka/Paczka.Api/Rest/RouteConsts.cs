@@ -5,6 +5,7 @@ internal static class RouteConsts
 {
     public const string Base = "/api/v1";
     public const string Points = "points";
+    public const string PointSearch = "points/search";
     public const string PointByCode = "points/{pointCode}";
     public const string Cities = "cities";
     public const string Labels = "labels";

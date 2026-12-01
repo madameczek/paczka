@@ -67,3 +67,10 @@
 /* map clusters: dark text on orange */
 .marker-cluster { background-color: rgba(253, 186, 116, .6); }
 .marker-cluster div { background-color: rgba(251, 146, 60, .9); color: #212529; }
+
+/* parcel size cards: the whole card is the label of its radio button */
+.size-card { cursor: pointer; }
+.size-card:has(input:checked) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); background: #fff7ed; }
+
+/* summary panel of the form: stays in view while the form scrolls (desktop) */
+@media (min-width: 992px) { .summary-panel { position: sticky; top: 1rem; } }

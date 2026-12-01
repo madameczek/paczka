@@ -11,7 +11,7 @@ test.describe('Punkty odbioru', () => {
   });
 
   test('city → map + list; row click opens the point on the map without shrinking the list @mobile', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/points');
     await page.getByLabel('Miejscowość').fill(CITY);
     await page.getByRole('button', { name: 'Pokaż punkty' }).click();
 
@@ -21,8 +21,8 @@ test.describe('Punkty odbioru', () => {
     await expect(page.getByTestId('list-count')).toHaveText(all);
 
     const row = page.locator('tbody tr').nth(1);
-    const code = (await row.locator('button').textContent())!.trim();
-    await row.locator('button').click();
+    const code = (await row.locator('button').first().textContent())!.trim();
+    await row.locator('button').first().click();
 
     await expect(page.locator('.leaflet-popup')).toContainText(code);
     await expect(row).toHaveClass(/table-active/);
@@ -30,7 +30,7 @@ test.describe('Punkty odbioru', () => {
   });
 
   test('the list follows the map when the user moves it; the checkbox turns that off', async ({ page }) => {
-    await page.goto(`/?city=${encodeURIComponent(CITY)}`);
+    await page.goto(`/points?city=${encodeURIComponent(CITY)}`);
     await expect(page.getByTestId('list-count')).toHaveText(all);
 
     // zoom in twice with the + button (a user action) → fewer points in view
@@ -43,12 +43,12 @@ test.describe('Punkty odbioru', () => {
   });
 
   test('"Wybierz" in a map popup opens the form with that point', async ({ page }) => {
-    await page.goto(`/?city=${encodeURIComponent(CITY)}`);
-    const code = (await page.locator('tbody tr').first().locator('button').textContent())!.trim();
-    await page.locator('tbody tr').first().locator('button').click();
+    await page.goto(`/points?city=${encodeURIComponent(CITY)}`);
+    const code = (await page.locator('tbody tr').first().locator('button').first().textContent())!.trim();
+    await page.locator('tbody tr').first().locator('button').first().click();
     await page.locator('.leaflet-popup').getByRole('button', { name: 'Wybierz' }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/labels/new\\?code=${code}`));
+    await expect(page).toHaveURL(new RegExp(`/\\?code=${code}`));
     await expect(page.getByTestId('selected-point')).toContainText(code);
   });
 });

@@ -1,4 +1,5 @@
 <h1 class="h3 mb-3">{{ t('form.heading') }}</h1>
+<app-stepper [step]="step()" />
 
 @if (formError(); as message) {
   <div class="alert alert-danger" role="alert" data-testid="form-error" tabindex="-1">{{ message }}</div>
@@ -17,105 +18,165 @@
   </div>
 </ng-template>
 
-<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <section class="card mb-3" aria-labelledby="point-heading">
-    <div class="card-body">
-      <h2 class="h5 card-title" id="point-heading">{{ t('form.point') }}</h2>
-      @switch (lookup().state) {
-        @case ('found') {
-          @if (lookup(); as l) {
-            @if (l.state === 'found') {
-              <div class="border rounded p-2 mb-3 bg-light" data-testid="selected-point">
-                <code>{{ l.point.pointCode }}</code>
-                <div>{{ l.point.streetName }} {{ l.point.buildingNumber }}, {{ l.point.zipCode }} {{ l.point.city }}</div>
-                @if (l.point.openingHours) { <div class="small text-muted">{{ l.point.openingHours }}</div> }
+@if (summary(); as s) {
+  <h2 class="h4 mb-3" tabindex="-1" data-step-heading="2">{{ t('step.summary') }}</h2>
+  <app-label-summary [request]="s.request" [point]="s.point" />
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
+    <button type="button" class="btn btn-outline-secondary" [disabled]="sending()" (click)="back()">{{ t('form.back') }}</button>
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <span class="fs-5">{{ t('form.total') }}: <strong data-testid="summary-total">{{ money(card().price) }}</strong></span>
+      <button type="button" class="btn btn-primary" [disabled]="sending()" (click)="send()">
+        {{ sending() ? t('form.sending') : t('form.submit') }}
+      </button>
+    </div>
+  </div>
+}
+
+<!-- hidden, not removed, in step 2: bound again, the form would be validated anew and lose the errors the server set -->
+<form [formGroup]="form" (ngSubmit)="next()" novalidate class="row g-4" [hidden]="summary()">
+  <div class="col-lg-8">
+    <h2 class="visually-hidden" tabindex="-1" data-step-heading="1">{{ t('step.details') }}</h2>
+
+    <section class="card mb-3" aria-labelledby="parcel-heading">
+      <div class="card-body">
+        <h3 class="h5 card-title" id="parcel-heading">{{ t('form.parcel') }}</h3>
+        <fieldset class="mb-3">
+          <legend class="form-label fs-6">{{ t('form.size') }}</legend>
+          <div class="row g-2">
+            @for (c of sizeCards; track c.size) {
+              <div class="col-sm-4">
+                <label class="size-card card h-100 p-3" [for]="'box-' + c.size">
+                  <span class="d-flex align-items-center gap-2">
+                    <input class="form-check-input mt-0" type="radio" formControlName="boxSize" [value]="c.size" [id]="'box-' + c.size" />
+                    <span class="fs-4 fw-semibold">{{ c.size }}</span>
+                    <span class="ms-auto fw-semibold text-nowrap">{{ money(c.price) }}</span>
+                  </span>
+                  <span class="small mt-2">{{ c.dimensions }}</span>
+                  <span class="small">{{ t('form.maxWeight', { weight: c.maxWeight }) }}</span>
+                </label>
               </div>
             }
-          }
-        }
-        @case ('unknown') { <div class="small text-danger mb-2">{{ t('form.unknownPoint') }}</div> }
-        @case ('unavailable') { <div class="small text-muted mb-2">{{ t('form.pointUnavailable') }}</div> }
-      }
-      <div class="row g-3 align-items-end">
-        <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'pointCode', label: t('form.pointCode'), col: 'col-sm-6 col-md-4', required: true }" />
-        <div class="col-auto">
-          <a class="btn btn-outline-secondary" routerLink="/">{{ t('form.chooseOnMap') }}</a>
+          </div>
+        </fieldset>
+        <div class="row g-3">
+          <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'packValue', label: t('form.packValue'), col: 'col-md-4', inputmode: 'decimal', required: true }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'orderReference', label: t('form.orderReference'), col: 'col-md-8' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'cashOnDeliveryAmount', label: t('form.cod'), col: 'col-md-4', inputmode: 'decimal' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'transferDescription', label: t('form.transferDescription'), col: 'col-md-8' }" />
+        </div>
+        <div class="form-text">{{ t('form.amountHint') }}</div>
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" id="insurance" formControlName="insurance" />
+          <label class="form-check-label" for="insurance">{{ t('form.insurance') }}</label>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="card mb-3" aria-labelledby="sender-heading">
-    <div class="card-body">
-      <h2 class="h5 card-title" id="sender-heading">{{ t('form.sender') }}</h2>
-      <div class="row g-3">
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.firstName', label: t('form.firstName'), col: 'col-md-4' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.lastName', label: t('form.lastName'), col: 'col-md-4' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.companyName', label: t('form.companyName'), col: 'col-md-4' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.email', label: t('form.email'), type: 'email', required: true }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.phoneNumber', label: t('form.phone'), type: 'tel', required: true }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.streetName', label: t('form.street'), required: true }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.buildingNumber', label: t('form.building'), col: 'col-6 col-md-3', required: true }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.flatNumber', label: t('form.flat'), col: 'col-6 col-md-3' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.postCode', label: t('form.postCode'), col: 'col-md-3', required: true }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.city', label: t('form.city'), required: true }" />
-      </div>
-    </div>
-  </section>
-
-  <section class="card mb-3" aria-labelledby="recipient-heading">
-    <div class="card-body">
-      <h2 class="h5 card-title" id="recipient-heading">{{ t('form.recipient') }}</h2>
-      <p class="small text-muted">{{ t('form.recipientHint') }}</p>
-      <div class="row g-3">
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.firstName', label: t('form.firstName'), col: 'col-md-4' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.lastName', label: t('form.lastName'), col: 'col-md-4' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.companyName', label: t('form.companyName'), col: 'col-md-4' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.email', label: t('form.email'), type: 'email' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.phoneNumber', label: t('form.phone'), type: 'tel', required: true }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.streetName', label: t('form.street') }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.buildingNumber', label: t('form.building'), col: 'col-6 col-md-3' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.flatNumber', label: t('form.flat'), col: 'col-6 col-md-3' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.postCode', label: t('form.postCode'), col: 'col-md-3' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.city', label: t('form.city') }" />
-      </div>
-    </div>
-  </section>
-
-  <section class="card mb-3" aria-labelledby="parcel-heading">
-    <div class="card-body">
-      <h2 class="h5 card-title" id="parcel-heading">{{ t('form.parcel') }}</h2>
-      <fieldset class="mb-3">
-        <legend class="form-label fs-6">{{ t('form.size') }}</legend>
-        @for (b of boxSizes; track b.size) {
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" formControlName="boxSize" [value]="b.size" [id]="'box-' + b.size" />
-            <label class="form-check-label" [for]="'box-' + b.size">{{ t('form.sizeCard', { size: b.size, dimensions: b.dimensions, weight: b.maxWeight, price: money(b.price) }) }}</label>
+    <section class="card mb-3" aria-labelledby="recipient-heading">
+      <div class="card-body">
+        <h3 class="h5 card-title" id="recipient-heading">{{ t('form.recipient') }}</h3>
+        @if (point(); as p) {
+          <div class="border rounded p-2 mb-3 bg-light" data-testid="selected-point">
+            <code>{{ p.pointCode }}</code>
+            <div>{{ p.streetName }} {{ p.buildingNumber }}, {{ p.zipCode }} {{ p.city }}</div>
+            @if (p.openingHours) { <div class="small text-muted">{{ p.openingHours }}</div> }
           </div>
         }
-      </fieldset>
-      <div class="row g-3">
-        <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'packValue', label: t('form.packValue'), col: 'col-md-3', inputmode: 'decimal', required: true }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'orderReference', label: t('form.orderReference') }" />
-        <div class="col-md-3 d-flex align-items-end">
+        @switch (linkError()) {
+          @case ('unknown') { <div class="alert alert-warning py-2" role="alert">{{ t('form.unknownPoint') }}</div> }
+          @case ('unavailable') { <div class="alert alert-warning py-2" role="alert">{{ t('form.pointUnavailable') }}</div> }
+        }
+        <label class="form-label" for="pointCode">{{ point() ? t('form.changePoint') : t('form.point') }}<span aria-hidden="true"> *</span></label>
+        <div class="row g-2 mb-3">
+          <div class="col-md">
+            <app-point-search inputId="pointCode" [error]="error('pointCode')" (selected)="choosePoint($event)" />
+          </div>
+          <div class="col-auto">
+            <button type="button" class="btn btn-outline-primary" (click)="mapOpen.set(true)">{{ t('form.chooseOnMap') }}</button>
+          </div>
+        </div>
+        <div class="row g-3">
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.firstName', label: t('form.firstName'), col: 'col-md-4' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.lastName', label: t('form.lastName'), col: 'col-md-4' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.companyName', label: t('form.companyName'), col: 'col-md-4' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.email', label: t('form.email'), type: 'email' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.phoneNumber', label: t('form.phone'), type: 'tel', required: true }" />
+        </div>
+        <details class="mt-3">
+          <summary>{{ t('form.recipientAddress') }}</summary>
+          <p class="small text-muted mt-2">{{ t('form.recipientHint') }}</p>
+          <div class="row g-3">
+            <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.streetName', label: t('form.street') }" />
+            <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.buildingNumber', label: t('form.building'), col: 'col-6 col-md-3' }" />
+            <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.flatNumber', label: t('form.flat'), col: 'col-6 col-md-3' }" />
+            <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.postCode', label: t('form.postCode'), col: 'col-md-3' }" />
+            <ng-container *ngTemplateOutlet="field; context: { group: form.controls.recipient, name: 'recipient.city', label: t('form.city') }" />
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="card mb-3" aria-labelledby="sender-heading">
+      <div class="card-body">
+        <h3 class="h5 card-title" id="sender-heading">{{ t('form.sender') }}</h3>
+        <div class="row g-3">
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.firstName', label: t('form.firstName'), col: 'col-md-4' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.lastName', label: t('form.lastName'), col: 'col-md-4' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.companyName', label: t('form.companyName'), col: 'col-md-4' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.email', label: t('form.email'), type: 'email', required: true }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.phoneNumber', label: t('form.phone'), type: 'tel', required: true }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.streetName', label: t('form.street'), required: true }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.buildingNumber', label: t('form.building'), col: 'col-6 col-md-3', required: true }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.flatNumber', label: t('form.flat'), col: 'col-6 col-md-3' }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.postCode', label: t('form.postCode'), col: 'col-md-3', required: true }" />
+          <ng-container *ngTemplateOutlet="field; context: { group: form.controls.sender, name: 'sender.city', label: t('form.city'), required: true }" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card mb-3" aria-labelledby="consents-heading">
+      <div class="card-body">
+        <h3 class="h5 card-title" id="consents-heading">{{ t('form.consents') }}</h3>
+        @for (c of consents; track c.name) {
           <div class="form-check mb-2">
-            <input class="form-check-input" type="checkbox" id="insurance" formControlName="insurance" />
-            <label class="form-check-label" for="insurance">{{ t('form.insurance') }}</label>
+            <input class="form-check-input" type="checkbox" [id]="c.name" [formControlName]="c.name" aria-required="true"
+                   [class.is-invalid]="error(c.name)" [attr.aria-invalid]="!!error(c.name)"
+                   [attr.aria-describedby]="error(c.name) ? c.name + '-error' : null" />
+            <label class="form-check-label" [for]="c.name">{{ t(c.text) }}<span aria-hidden="true"> *</span></label>
+            @if (error(c.name); as message) {
+              <div class="invalid-feedback d-block" [id]="c.name + '-error'">{{ message }}</div>
+            }
           </div>
-        </div>
-        <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'cashOnDeliveryAmount', label: t('form.cod'), col: 'col-md-3', inputmode: 'decimal' }" />
-        <ng-container *ngTemplateOutlet="field; context: { group: form, name: 'transferDescription', label: t('form.transferDescription') }" />
+        }
       </div>
-      <div class="form-text">{{ t('form.amountHint') }}</div>
-    </div>
-  </section>
+    </section>
+  </div>
 
-  <div class="d-flex flex-wrap gap-2">
-    <button type="submit" class="btn btn-primary" [disabled]="sending()">
-      {{ sending() ? t('form.sending') : t('form.submit') }}
-    </button>
-    @if (showTestData) {
-      <button type="button" class="btn btn-outline-secondary" (click)="fillTestData()">{{ t('form.testData') }}</button>
-    }
+  <div class="col-lg-4">
+    <aside class="card summary-panel" aria-labelledby="panel-heading">
+      <div class="card-body">
+        <h2 class="h5 card-title" id="panel-heading">{{ t('form.yourParcel') }}</h2>
+        <dl class="mb-3">
+          <dt>{{ t('form.size') }}</dt>
+          <dd>{{ card().size }} – {{ card().dimensions }}</dd>
+          <dt>{{ t('form.point') }}</dt>
+          <dd>
+            @if (point(); as p) { {{ p.streetName }} {{ p.buildingNumber }}, {{ p.city }} } @else { {{ t('form.noPoint') }} }
+          </dd>
+        </dl>
+        <div class="d-flex justify-content-between fs-5 border-top pt-2 mb-3">
+          <span>{{ t('form.total') }}</span><strong data-testid="total">{{ money(card().price) }}</strong>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">{{ t('form.next') }}</button>
+        @if (showTestData) {
+          <button type="button" class="btn btn-outline-secondary w-100 mt-2" (click)="fillTestData()">{{ t('form.testData') }}</button>
+        }
+      </div>
+    </aside>
   </div>
 </form>
+
+<!-- outside the form: the pop-up has a form of its own, and HTML forms cannot be nested -->
+@if (mapOpen()) {
+  <app-points-dialog (selected)="choosePoint($event)" (closed)="mapOpen.set(false)" />
+}

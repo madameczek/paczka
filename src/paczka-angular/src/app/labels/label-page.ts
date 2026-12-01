@@ -7,11 +7,12 @@ import { Observable, catchError, combineLatest, map, of, switchMap } from 'rxjs'
 import { I18n } from '../core/i18n/i18n';
 import { LabelResponse } from '../core/models';
 import { ParcelApi } from '../core/parcel-api';
+import { Stepper } from './stepper';
 
 type LabelState = { state: 'loading' } | { state: 'ready'; label: LabelResponse } | { state: 'notFound' } | { state: 'noToken' } | { state: 'error' };
 
 /**
- * The created label: number, price, point, PDF inline + download.
+ * Step 3 of sending, and the page a label link opens: number, price, point, PDF inline + download.
  * `parcelNumber` comes from the route (/labels/:parcelNumber) via `withComponentInputBinding()` (app.config.ts).
  * Right after creating, the label arrives with the navigation state (the browser keeps it on a reload too);
  * a link opened fresh (new tab, shared link) fetches it with GET /labels/{parcelNumber} and the token after '#'.
@@ -22,7 +23,7 @@ type LabelState = { state: 'loading' } | { state: 'ready'; label: LabelResponse 
  */
 @Component({
   selector: 'app-label-page',
-  imports: [RouterLink],
+  imports: [RouterLink, Stepper],
   templateUrl: './label-page.html',
 })
 export class LabelPage {
@@ -36,6 +37,8 @@ export class LabelPage {
 
   private readonly current = signal<LabelState>({ state: 'loading' });
   readonly state = computed(() => this.current().state);
+  /** The label came from the form: the steps are shown (not for a link opened later). */
+  readonly justCreated = signal(false);
   readonly label = computed(() => {
     const c = this.current();
     return c.state === 'ready' ? c.label : null;
@@ -56,6 +59,7 @@ export class LabelPage {
       .pipe(
         switchMap(([n, token]): Observable<LabelState> => {
           this.current.set({ state: 'loading' });
+          this.justCreated.set(passed?.parcelNumber === n);
           if (passed?.parcelNumber === n) return of({ state: 'ready', label: passed });
           if (!token) return of({ state: 'noToken' });
           return this.api.label(n, token).pipe(

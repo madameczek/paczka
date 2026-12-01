@@ -1,4 +1,7 @@
 <h1 class="h3 mb-3">{{ t('label.heading') }}</h1>
+@if (justCreated()) {
+  <app-stepper [step]="3" />
+}
 
 @switch (state()) {
   @case ('loading') {
@@ -6,11 +9,11 @@
   }
   @case ('notFound') {
     <div class="alert alert-warning">{{ t('label.notFound', { number: parcelNumber() }) }}</div>
-    <a class="btn btn-outline-secondary" routerLink="/labels/new">{{ t('form.heading') }}</a>
+    <a class="btn btn-outline-secondary" routerLink="/">{{ t('form.heading') }}</a>
   }
   @case ('noToken') {
     <div class="alert alert-warning">{{ t('label.noToken') }}</div>
-    <a class="btn btn-outline-secondary" routerLink="/labels/new">{{ t('form.heading') }}</a>
+    <a class="btn btn-outline-secondary" routerLink="/">{{ t('form.heading') }}</a>
   }
   @case ('error') {
     <div class="alert alert-danger">{{ t('label.error') }}</div>
@@ -30,7 +33,7 @@
           </dl>
           <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-primary" [href]="pdfUrl()" [attr.download]="'etykieta-' + l.parcelNumber + '.pdf'">{{ t('label.download') }}</a>
-            <a class="btn btn-outline-secondary" routerLink="/labels/new">{{ t('label.next') }}</a>
+            <a class="btn btn-outline-secondary" routerLink="/">{{ t('label.next') }}</a>
           </div>
         </div>
         <div class="col-lg-8">

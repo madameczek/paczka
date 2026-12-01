@@ -31,6 +31,7 @@ public sealed class PointsData
         Cities = [.. byCity
             .Select(g => g.GroupBy(p => p.City, StringComparer.Ordinal).MaxBy(s => s.Count())!.Key)
             .Order(CityComparer.Instance)];
+        SearchEntries = [.. points.Select(p => (p, SearchPointsQuery.SearchText(p)))];
     }
 
     public IReadOnlyList<Point> Points { get; }
@@ -43,6 +44,10 @@ public sealed class PointsData
 
     [JsonIgnore]
     public IReadOnlyList<string> Cities { get; }
+
+    /// <summary>Each point with the text <see cref="SearchPointsQuery"/> looks in.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<(Point Point, string Text)> SearchEntries { get; }
 }
 
 /// <summary>

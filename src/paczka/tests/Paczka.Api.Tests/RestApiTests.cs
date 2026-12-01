@@ -68,6 +68,25 @@ public sealed class RestApiTests : IDisposable
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
 
     [Fact]
+    public async Task SearchPoints_WithoutPolishLetters_Found()
+    {
+        var json = Json(await Client.GetStringAsync(new Uri("/api/v1/points/search?q=krakow", UriKind.Relative), Ct));
+
+        json.EnumerateArray().Select(p => p.GetProperty("pointCode").GetString()).Should().Equal("KR-1");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?q=%20kr%20")]
+    public async Task SearchPoints_TooShort_400(string query)
+    {
+        using var response = await Client.GetAsync(new Uri("/api/v1/points/search" + query, UriKind.Relative), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Json(await response.Content.ReadAsStringAsync(Ct)).GetProperty("errors").GetProperty("q").GetArrayLength().Should().Be(1);
+    }
+
+    [Fact]
     public async Task GetPoints_City_CamelCaseJson()
     {
         var json = Json(await Client.GetStringAsync(new Uri("/api/v1/points?city=warszawa", UriKind.Relative), Ct));
@@ -207,7 +226,7 @@ public sealed class RestApiTests : IDisposable
         var paths = Json(await Client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), Ct)).GetProperty("paths");
 
         paths.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
-            ["/api/v1/points", "/api/v1/points/{pointCode}", "/api/v1/cities", "/api/v1/labels", "/api/v1/labels/{parcelNumber}"]);
+            ["/api/v1/points", "/api/v1/points/search", "/api/v1/points/{pointCode}", "/api/v1/cities", "/api/v1/labels", "/api/v1/labels/{parcelNumber}"]);
     }
 
     [Fact]

@@ -10,6 +10,9 @@ GET {{baseUrl}}/points
 ### Unknown city → 200 with an empty list
 GET {{baseUrl}}/points?city=Nibylandia
 
+### Search: at least 3 characters, every word must match, Polish letters optional
+GET {{baseUrl}}/points/search?q=krakow%20dluga
+
 ### One point by code (the manually entered point) – replace with a code from the list
 GET {{baseUrl}}/points/ZZ-900001
 

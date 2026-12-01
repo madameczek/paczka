@@ -24,7 +24,12 @@ export class ParcelApi {
     return this.http.get<Point[]>(`${this.base}/points`, { params: new HttpParams().set('city', city) });
   }
 
-  /** One point by code – for a code typed by hand; the API answers 404 when it does not exist. */
+  /** Points matching a typed text (at least 3 characters, at most 20 answers). */
+  searchPoints(text: string): Observable<Point[]> {
+    return this.http.get<Point[]>(`${this.base}/points/search`, { params: new HttpParams().set('q', text) });
+  }
+
+  /** One point by code – for a link with a code (?code=); the API answers 404 when it does not exist. */
   point(code: string): Observable<Point> {
     return this.http.get<Point>(`${this.base}/points/${encodeURIComponent(code)}`);
   }

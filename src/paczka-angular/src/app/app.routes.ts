@@ -9,8 +9,8 @@ const key = (k: TextKey): Route['title'] => k;
  * `loadComponent` = each page is its own small JavaScript file, loaded when first visited.
  */
 export const routes: Routes = [
-  { path: '', title: key('title.points'), loadComponent: () => import('./points/points-page').then((m) => m.PointsPage) },
-  { path: 'labels/new', title: key('title.form'), loadComponent: () => import('./labels/label-form-page').then((m) => m.LabelFormPage) },
+  { path: '', title: key('title.form'), loadComponent: () => import('./labels/label-form-page').then((m) => m.LabelFormPage) },
+  { path: 'points', title: key('title.points'), loadComponent: () => import('./points/points-page').then((m) => m.PointsPage) },
   { path: 'labels/:parcelNumber', title: key('title.label'), loadComponent: () => import('./labels/label-page').then((m) => m.LabelPage) },
   { path: '**', redirectTo: '' },
 ];

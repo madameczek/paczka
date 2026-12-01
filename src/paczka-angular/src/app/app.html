@@ -4,8 +4,8 @@
       <div class="container">
         <a class="navbar-brand fw-semibold" routerLink="/">Paczka</a>
         <ul class="navbar-nav me-auto flex-row gap-3">
-          <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ t('nav.points') }}</a></li>
-          <li class="nav-item"><a class="nav-link" routerLink="/labels/new" routerLinkActive="active">{{ t('nav.form') }}</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="home">{{ t('nav.form') }}</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/points" routerLinkActive="active">{{ t('nav.points') }}</a></li>
         </ul>
         <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="t('nav.language')">
           @for (l of languages; track l.lang) {

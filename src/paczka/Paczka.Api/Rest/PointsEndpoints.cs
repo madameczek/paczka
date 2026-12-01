@@ -4,7 +4,7 @@ using Paczka.Services.Points.Core;
 
 namespace Paczka.Api.Rest;
 
-/// <summary>Points, one point, cities – read from the cached list (D25).</summary>
+/// <summary>Points, point search, one point, cities – read from the cached list (D25).</summary>
 internal sealed class PointsEndpoints : IApiEndpoint
 {
     public void Map(IEndpointRouteBuilder api)
@@ -15,6 +15,18 @@ internal sealed class PointsEndpoints : IApiEndpoint
             .WithTags("Points")
             .WithSummary("Pickup points, all or of one city")
             .WithDescription("City match is case-insensitive with Polish rules (\"warszawa\" = \"Warszawa\", \"Lodz\" ≠ \"Łódź\"). Unknown city → empty list.");
+
+        api.MapGet(RouteConsts.PointSearch, async Task<Results<Ok<IReadOnlyList<Point>>, ValidationProblem>> (string? q, SearchPointsQuery query, CancellationToken ct) =>
+                q?.Trim().Length is >= SearchPointsQuery.MinLength and <= SearchPointsQuery.MaxLength
+                    ? TypedResults.Ok(await query.HandleAsync(q, ct))
+                    : TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["q"] = [$"{SearchPointsQuery.MinLength} to {SearchPointsQuery.MaxLength} characters."],
+                    }))
+            .WithName("SearchPoints")
+            .WithTags("Points")
+            .WithSummary("Pickup points matching a typed text (town, street, postcode or code)")
+            .WithDescription("Every word must match; case and Polish letters do not matter (\"lodz\" finds \"Łódź\"). At most 20 points, those whose town starts with the text first.");
 
         api.MapGet(RouteConsts.PointByCode, async Task<Results<Ok<Point>, NotFound>> (string pointCode, GetPointQuery query, CancellationToken ct) =>
                 await query.HandleAsync(pointCode, ct) is { } point ? TypedResults.Ok(point) : TypedResults.NotFound())

@@ -1,5 +1,5 @@
 import { Point } from '../core/models';
-import { isInside } from './points-page';
+import { isInside } from './points-browser';
 
 describe('isInside (list follows the map)', () => {
   const area = { south: 50.0, west: 19.9, north: 50.1, east: 20.0 };

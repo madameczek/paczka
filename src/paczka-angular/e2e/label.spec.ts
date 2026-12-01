@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { anyPoint } from './test-points';
+import { CITY, anyPoint, fillForm, openForm, openSummary } from './test-points';
 
 test.describe('Nadaj paczkę', () => {
   let pointCode: string;
@@ -11,23 +11,21 @@ test.describe('Nadaj paczkę', () => {
   test('empty form: nothing is sent, focus goes to the first wrong field with its message', async ({ page }) => {
     let posted = false;
     page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/labels')) posted = true; });
-    await page.goto(`/labels/new?code=${pointCode}`);
-    await expect(page.getByTestId('selected-point')).toContainText(pointCode);
+    await openForm(page, pointCode);
 
-    await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
+    await page.getByRole('button', { name: 'Dalej' }).click();
 
-    const first = page.locator('#sender\\.firstName');
+    const first = page.locator('#recipient\\.firstName');
     await expect(first).toBeFocused();
-    await expect(first).toHaveAttribute('aria-describedby', 'sender.firstName-error');
-    await expect(page.locator('[id="sender.firstName-error"]')).toHaveText('Wymagane imię i nazwisko lub nazwa firmy.');
+    await expect(first).toHaveAttribute('aria-describedby', 'recipient.firstName-error');
+    await expect(page.locator('[id="recipient.firstName-error"]')).toHaveText('Wymagane imię i nazwisko lub nazwa firmy.');
     expect(posted).toBe(false);
   });
 
   test('COD without a transfer description is stopped in the browser', async ({ page }) => {
-    await page.goto(`/labels/new?code=${pointCode}`);
-    await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
+    await fillForm(page, pointCode);
     await page.getByLabel('Pobranie (zł)').fill('45,50');
-    await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
+    await page.getByRole('button', { name: 'Dalej' }).click();
 
     await expect(page.getByLabel('Tytuł przelewu')).toBeFocused();
     await expect(page.getByText('Przy pobraniu wymagany jest tytuł przelewu.')).toBeVisible();
@@ -41,27 +39,96 @@ test.describe('Nadaj paczkę', () => {
         body: JSON.stringify({ status: 422, code: 'POINT_NOT_FOUND' }),
       }),
     );
-    await page.goto(`/labels/new?code=${pointCode}`);
-    await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
-    await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
+    await openSummary(page, pointCode);
+    await page.getByRole('button', { name: 'Wyślij i utwórz etykietę' }).click();
 
-    await expect(page.getByLabel('Kod punktu *')).toBeFocused();
+    await expect(page.locator('#pointCode')).toBeFocused();
     await expect(page.getByText('Nieznany punkt odbioru.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Utwórz etykietę' })).toBeEnabled();
+    await expect(page.locator('#sender\\.email')).toHaveValue('nadawca.test@example.com');
+  });
+
+  test('the browser\'s Back goes from the summary to the form with everything still typed @mobile', async ({ page }) => {
+    await openSummary(page, pointCode);
+    await page.goBack();
+
+    await expect(page.locator('#sender\\.email')).toHaveValue('nadawca.test@example.com');
+    await expect(page.getByTestId('selected-point')).toContainText(pointCode);
+    await expect(page.locator('[aria-current="step"]')).toHaveText('1. Dane');
+  });
+
+  test('size card → price; search by town without Polish letters, chosen with the keyboard @mobile', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('radio', { name: /^L/ }).check();
+    await expect(page.getByTestId('total')).toHaveText('16,90 zł');
+
+    const search = page.locator('#pointCode');
+    await search.pressSequentially('krakow');
+    await expect(page.getByRole('option').first()).toContainText(CITY);
+    await search.press('ArrowDown');
+    await search.press('Enter');
+
+    await expect(page.getByTestId('selected-point')).toContainText(CITY);
+    await expect(page.getByRole('option')).toHaveCount(0);
+  });
+
+  test('search: a suggestion chosen with the mouse', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#pointCode').pressSequentially(pointCode.toLowerCase());
+    await page.getByRole('option').first().click();
+    await expect(page.getByTestId('selected-point')).toContainText(pointCode);
+  });
+
+  test('point chosen in the map pop-up; Esc closes it and the focus returns @mobile', async ({ page }) => {
+    await page.goto('/');
+    const open = page.getByRole('button', { name: 'Wybierz na mapie' });
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: 'Wybierz na mapie' });
+    await dialog.getByLabel('Miejscowość').fill(CITY);
+    await dialog.getByRole('button', { name: 'Pokaż punkty' }).click();
+    await expect(dialog.locator('.leaflet-marker-icon').first()).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+
+    await open.click();
+    await dialog.getByLabel('Miejscowość').fill(CITY);
+    await dialog.getByRole('button', { name: 'Pokaż punkty' }).click();
+    const row = dialog.locator('tbody tr').first();
+    const code = (await row.locator('button').first().textContent())!.trim();
+    await row.getByRole('button', { name: `Wybierz ${code}` }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('selected-point')).toContainText(code);
+  });
+
+  test('an error in the closed address section opens it', async ({ page }) => {
+    await fillForm(page, pointCode);
+    const postCode = page.locator('#recipient\\.postCode');
+    await page.getByText('Adres odbiorcy (opcjonalny)').click();
+    await postCode.fill('123');
+    await page.getByText('Adres odbiorcy (opcjonalny)').click();
+    await expect(postCode).toBeHidden();
+
+    await page.getByRole('button', { name: 'Dalej' }).click();
+
+    await expect(postCode).toBeFocused();
   });
 
   // Creates one real parcel in the connected database per run.
-  test('full flow: form → 201 → label with PDF; reload shows the same parcel', async ({ page }) => {
-    await page.goto(`/labels/new?code=${pointCode}`);
-    await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
+  test('full flow: form → summary → 201 → label with PDF; reload shows the same parcel', async ({ page }) => {
+    await fillForm(page, pointCode);
     await page.getByLabel('Pobranie (zł)').fill('12,34');
     await page.getByLabel('Tytuł przelewu').fill('E2E Angular');
+    await page.getByRole('button', { name: 'Dalej' }).click();
+    await expect(page.getByText('Pobranie: 12,34 zł')).toBeVisible();
 
     const created = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/v1/labels'));
-    await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
+    await page.getByRole('button', { name: 'Wyślij i utwórz etykietę' }).click();
     expect((await created).status()).toBe(201);
 
     await expect(page.getByRole('heading', { name: 'Etykieta paczki' })).toBeVisible();
+    await expect(page.locator('[aria-current="step"]')).toHaveText('3. Potwierdzenie');
     const parcel = (await page.getByTestId('parcel-number').textContent())!.trim();
     expect(parcel).toMatch(/^PA\d{11}$/);
     await expect(page).toHaveURL(new RegExp(`/labels/${parcel}#[\\w-]{22}$`));
@@ -81,6 +148,7 @@ test.describe('Nadaj paczkę', () => {
     await fresh.goto(page.url());
     expect((await fetched).status()).toBe(200);
     await expect(fresh.getByTestId('parcel-number')).toHaveText(parcel);
+    await expect(fresh.locator('[aria-current="step"]')).toHaveCount(0);
 
     // the number alone, or with a wrong token, opens nothing
     const other = await page.context().newPage();
@@ -99,13 +167,11 @@ test.describe('Nadaj paczkę', () => {
       numbers.push((await response.json()).parcelNumber);
       return numbers.length === 1 ? route.abort() : route.fulfill({ response });
     });
-    await page.goto(`/labels/new?code=${pointCode}`);
-    await expect(page.getByTestId('selected-point')).toContainText(pointCode);
-    await page.getByRole('button', { name: 'Wypełnij danymi testowymi' }).click();
-    await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
+    await openSummary(page, pointCode);
+    await page.getByRole('button', { name: 'Wyślij i utwórz etykietę' }).click();
     await expect(page.getByTestId('form-error')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Utwórz etykietę' }).click();
+    await page.getByRole('button', { name: 'Wyślij i utwórz etykietę' }).click();
 
     await expect(page.getByTestId('parcel-number')).toHaveText(numbers[0]);
     expect(numbers).toEqual([numbers[0], numbers[0]]);

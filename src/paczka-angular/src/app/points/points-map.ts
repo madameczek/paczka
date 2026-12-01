@@ -31,7 +31,7 @@ export class PointsMap implements OnDestroy {
   protected readonly t = this.i18n.t;
   readonly points = input.required<Point[]>();
   /** Fired by the "Wybierz" button in a popup. */
-  readonly selected = output<string>();
+  readonly selected = output<Point>();
   /** Fired when a popup opens – the page highlights the list row. */
   readonly focused = output<string>();
   /**
@@ -167,7 +167,7 @@ export class PointsMap implements OnDestroy {
     if (p.openingHours) box.append(el('div', undefined, this.t('map.hours', { hours: p.openingHours })));
     const select = el('button', 'btn btn-sm btn-primary mt-2', this.t('points.choose')) as HTMLButtonElement;
     select.type = 'button';
-    select.addEventListener('click', () => this.selected.emit(p.pointCode));
+    select.addEventListener('click', () => this.selected.emit(p));
     box.append(select);
     return box;
   }

@@ -26,6 +26,14 @@ describe('ParcelApi', () => {
     req.flush([]);
   });
 
+  it('searchPoints: the text as a query parameter', () => {
+    api.searchPoints('łódź 1').subscribe();
+
+    const req = http.expectOne((r) => r.url === `${base}/points/search`);
+    expect(req.request.params.get('q')).toBe('łódź 1');
+    req.flush([]);
+  });
+
   it('point: the code in the path, escaped', () => {
     api.point('WS 1/2').subscribe();
 
