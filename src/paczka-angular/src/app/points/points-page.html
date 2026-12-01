@@ -1,26 +1,26 @@
 <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
   <div>
-    <h1 class="h3 mb-1">Punkty odbioru</h1>
-    <p class="text-muted mb-0">Wybierz miejscowość, a następnie punkt, do którego ma trafić paczka.</p>
+    <h1 class="h3 mb-1">{{ t('points.heading') }}</h1>
+    <p class="text-muted mb-0">{{ t('points.intro') }}</p>
   </div>
-  <a class="btn btn-outline-secondary" routerLink="/labels/new">Wpisz kod punktu ręcznie</a>
+  <a class="btn btn-outline-secondary" routerLink="/labels/new">{{ t('points.typeCode') }}</a>
 </div>
 
 @if (cities() === 'error') {
   <div class="alert alert-warning" role="alert">
-    Lista punktów jest teraz niedostępna. Sprawdź, czy API działa – możesz też wpisać kod punktu ręcznie.
+    {{ t('points.citiesError') }}
   </div>
 } @else {
   <form class="row g-2 align-items-end mb-3" (submit)="$event.preventDefault(); show()">
     <div class="col-sm-8 col-md-6 col-lg-4">
       <label for="city" class="form-label">
-        Miejscowość
+        {{ t('points.city') }}
         @if (cities(); as list) {
           <span class="text-muted small">({{ list.length }})</span>
         }
       </label>
       <input id="city" name="city" class="form-control" list="cities" autocomplete="off" required
-             placeholder="Zacznij pisać, np. Warszawa" #cityInput [value]="typedCity()" (input)="typedCity.set(cityInput.value)" />
+             [placeholder]="t('points.cityPlaceholder')" #cityInput [value]="typedCity()" (input)="typedCity.set(cityInput.value)" />
       <datalist id="cities">
         @for (c of cities() ?? []; track c) {
           <option [value]="c"></option>
@@ -28,51 +28,47 @@
       </datalist>
     </div>
     <div class="col-auto">
-      <button type="submit" class="btn btn-danger">Pokaż punkty</button>
+      <button type="submit" class="btn btn-primary">{{ t('points.show') }}</button>
     </div>
   </form>
 }
 
 @if (city(); as c) {
   @if (points() === 'loading') {
-    <p class="text-muted" role="status">Wczytywanie punktów…</p>
+    <p class="text-muted" role="status">{{ t('points.loading') }}</p>
   } @else if (points() === 'error') {
-    <div class="alert alert-warning" role="alert">Nie udało się pobrać punktów. Spróbuj ponownie.</div>
+    <div class="alert alert-warning" role="alert">{{ t('points.error') }}</div>
   } @else if (pointList().length === 0) {
-    <div class="alert alert-info">Brak punktów w miejscowości {{ c }}.</div>
+    <div class="alert alert-info">{{ t('points.none', { city: c }) }}</div>
   } @else {
-    <h2 class="h5">{{ c }} – punkty: {{ pointList().length }}</h2>
-    <app-points-map class="d-block mb-1" [points]="pointList()" (selected)="select($event)" (focused)="activeCode.set($event)"
+    <h2 class="h5">{{ t('points.count', { city: c, count: pointList().length }) }}</h2>
+    <app-points-map class="d-block mb-3" [points]="pointList()" (selected)="select($event)" (focused)="activeCode.set($event)"
                     (viewChanged)="mapBounds.set($event)" />
-    <p class="map-legend small text-muted mb-3 d-flex flex-wrap column-gap-3">
-      <span class="text-nowrap"><span class="point-marker point-ppp"></span>PPP – punkt partnerski</span>
-    </p>
-
     <div class="row g-2 mb-2 align-items-center">
       <div class="col-sm-8 col-md-6 col-lg-4">
-        <label for="filter" class="visually-hidden">Filtruj listę</label>
-        <input #filterInput id="filter" type="search" class="form-control" placeholder="Filtruj po ulicy lub kodzie"
+        <label for="filter" class="visually-hidden">{{ t('points.filter') }}</label>
+        <input #filterInput id="filter" type="search" class="form-control" [placeholder]="t('points.filterPlaceholder')"
                [value]="filter()" (input)="filter.set(filterInput.value)" />
       </div>
       <div class="col-auto">
         <div class="form-check mb-0">
           <input #followInput class="form-check-input" type="checkbox" id="follow-map"
                  [checked]="followMap()" (change)="followMap.set(followInput.checked)" />
-          <label class="form-check-label" for="follow-map">Tylko widoczne na mapie</label>
+          <label class="form-check-label" for="follow-map">{{ t('points.onlyVisible') }}</label>
         </div>
       </div>
       <div class="col-auto small text-muted" aria-live="polite" data-testid="list-count">
-        widoczne: {{ filtered().length }} z {{ pointList().length }}
+        {{ t('points.visible', { shown: filtered().length, count: pointList().length }) }}
       </div>
     </div>
     <div class="table-responsive">
       <table class="table table-sm table-hover align-middle">
         <thead>
           <tr>
-            <th scope="col">Kod</th>
-            <th scope="col">Adres</th>
-            <th scope="col" class="d-none d-lg-table-cell">Godziny otwarcia</th>
-            <th scope="col"><span class="visually-hidden">Wybierz</span></th>
+            <th scope="col">{{ t('points.code') }}</th>
+            <th scope="col">{{ t('points.address') }}</th>
+            <th scope="col" class="d-none d-lg-table-cell">{{ t('points.hours') }}</th>
+            <th scope="col"><span class="visually-hidden">{{ t('points.choose') }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -81,7 +77,7 @@
                 (click)="hasCoordinates(p) && showOnMap(p)">
               <td>
                 @if (hasCoordinates(p)) {
-                  <button type="button" class="btn btn-link p-0 font-monospace" title="Pokaż na mapie">{{ p.pointCode }}</button>
+                  <button type="button" class="btn btn-link p-0 font-monospace" [title]="t('points.showOnMap')">{{ p.pointCode }}</button>
                 } @else {
                   <code>{{ p.pointCode }}</code>
                 }
@@ -89,8 +85,8 @@
               <td>{{ p.streetName }} {{ p.buildingNumber }}<br /><span class="text-muted small">{{ p.zipCode }} {{ p.city }}</span></td>
               <td class="d-none d-lg-table-cell small">{{ p.openingHours }}</td>
               <td class="text-end">
-                <a class="btn btn-sm btn-outline-danger" [routerLink]="['/labels/new']" [queryParams]="{ code: p.pointCode }"
-                   (click)="$event.stopPropagation()">Wybierz</a>
+                <a class="btn btn-sm btn-outline-primary" [routerLink]="['/labels/new']" [queryParams]="{ code: p.pointCode }"
+                   (click)="$event.stopPropagation()">{{ t('points.choose') }}</a>
               </td>
             </tr>
           }
@@ -98,7 +94,7 @@
       </table>
     </div>
     @if (filtered().length === 0) {
-      <p class="text-muted">Brak punktów na liście – przesuń lub oddal mapę albo zmień filtr.</p>
+      <p class="text-muted">{{ t('points.nothingVisible') }}</p>
     }
   }
 }

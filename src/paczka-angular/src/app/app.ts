@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { environment } from '../environments/environment';
+import { I18n, Lang } from './core/i18n/i18n';
 
 /** The shell: header with navigation, the current page (<router-outlet>), footer. */
 @Component({
@@ -10,4 +11,10 @@ import { environment } from '../environments/environment';
 })
 export class App {
   readonly api = environment.apiBaseUrl;
+  readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  readonly languages: { lang: Lang; name: string }[] = [
+    { lang: 'pl', name: 'polski' },
+    { lang: 'en', name: 'English' },
+  ];
 }

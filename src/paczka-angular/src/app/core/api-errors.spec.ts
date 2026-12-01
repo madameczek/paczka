@@ -12,7 +12,7 @@ describe('toControlPath', () => {
 describe('labelErrors', () => {
   const problem = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
 
-  it('400: every field error, in Polish', () => {
+  it('400: every field error, as text keys', () => {
     const errors = labelErrors(problem(400, {
       errors: {
         'Sender.Email': ['Required.'],
@@ -22,27 +22,27 @@ describe('labelErrors', () => {
     }));
 
     expect(errors).toEqual([
-      { field: 'sender.email', message: 'Pole wymagane.' },
-      { field: 'recipient.phoneNumber', message: 'Nieprawidłowy numer telefonu.' },
-      { field: 'sender.firstName', message: 'Maksymalnie 50 znaków.' },
+      { field: 'sender.email', message: { key: 'error.required' } },
+      { field: 'recipient.phoneNumber', message: { key: 'error.phone' } },
+      { field: 'sender.firstName', message: { key: 'error.tooLong', params: { max: '50' } } },
     ]);
   });
 
   it('422: the API code on its field', () => {
     expect(labelErrors(problem(422, { code: 'POINT_NOT_FOUND' })))
-      .toEqual([{ field: 'pointCode', message: 'Nieznany punkt odbioru.' }]);
+      .toEqual([{ field: 'pointCode', message: { key: 'error.unknownPoint' } }]);
     expect(labelErrors(problem(422, { code: 'RECIPIENT_NAME_REQUIRED' }))[0].field).toBe('recipient.firstName');
   });
 
   it('422 with an unknown code: whole-form message with the code', () => {
     expect(labelErrors(problem(422, { code: 'TOO_LONG' }))).toEqual([
-      { field: null, message: 'Nie udało się utworzyć etykiety (kod TOO_LONG).' },
+      { field: null, message: { key: 'error.unknownCode', params: { code: 'TOO_LONG' } } },
     ]);
   });
 
   it('no connection and 503: one message for the form', () => {
     expect(labelErrors(problem(0, null))[0]).toEqual(expect.objectContaining({ field: null }));
-    expect(labelErrors(problem(503, {}))[0].message).toContain('Baza danych');
+    expect(labelErrors(problem(503, {}))[0].message).toEqual({ key: 'error.database' });
   });
 });
 

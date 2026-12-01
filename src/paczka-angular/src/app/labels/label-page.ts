@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import { I18n } from '../core/i18n/i18n';
 import { LabelResponse } from '../core/models';
 import { ParcelApi } from '../core/parcel-api';
 
@@ -26,6 +27,9 @@ type LabelState = { state: 'loading' } | { state: 'ready'; label: LabelResponse 
 })
 export class LabelPage {
   private readonly api = inject(ParcelApi);
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly money = this.i18n.money;
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly parcelNumber = input.required<string>();

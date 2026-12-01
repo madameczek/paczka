@@ -1,47 +1,46 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Message, TextKey } from './i18n/i18n';
 import { ProblemDetails } from './models';
 
 /** A problem with one form field (path like "sender.email") or with the whole form (field = null). */
 export interface FieldError {
   field: string | null;
-  message: string;
+  message: Message;
 }
 
-/**
- * API error code (422 `code`) → form field + Polish message.
- */
-const CODES: Record<string, FieldError> = {
-  RECIPIENT_PHONE_REQUIRED: { field: 'recipient.phoneNumber', message: 'Wymagany numer telefonu odbiorcy.' },
-  POINT_REQUIRED: { field: 'pointCode', message: 'Wybierz punkt odbioru.' },
-  RECIPIENT_NAME_REQUIRED: { field: 'recipient.firstName', message: 'Odbiorca: wymagane imię i nazwisko lub nazwa firmy.' },
-  SENDER_EMAIL_REQUIRED: { field: 'sender.email', message: 'Wymagany e-mail nadawcy.' },
-  SENDER_PHONE_REQUIRED: { field: 'sender.phoneNumber', message: 'Wymagany numer telefonu nadawcy.' },
-  SENDER_CITY_REQUIRED: { field: 'sender.city', message: 'Wymagana miejscowość nadawcy.' },
-  SENDER_STREET_REQUIRED: { field: 'sender.streetName', message: 'Wymagana ulica nadawcy.' },
-  SENDER_BUILDING_REQUIRED: { field: 'sender.buildingNumber', message: 'Wymagany numer budynku nadawcy.' },
-  SENDER_POSTCODE_REQUIRED: { field: 'sender.postCode', message: 'Wymagany kod pocztowy nadawcy.' },
-  SENDER_NAME_REQUIRED: { field: 'sender.firstName', message: 'Nadawca: wymagane imię i nazwisko lub nazwa firmy.' },
-  TRANSFER_DESCRIPTION_REQUIRED: { field: 'transferDescription', message: 'Przy pobraniu wymagany jest tytuł przelewu.' },
-  COD_AMOUNT_INVALID: { field: 'cashOnDeliveryAmount', message: 'Nieprawidłowa kwota pobrania.' },
-  RECIPIENT_PHONE_INVALID: { field: 'recipient.phoneNumber', message: 'Nieprawidłowy numer telefonu.' },
-  DECLARED_VALUE_INVALID: { field: 'packValue', message: 'Nieprawidłowa wartość paczki.' },
-  RECIPIENT_POSTCODE_INVALID: { field: 'recipient.postCode', message: 'Kod pocztowy musi mieć format 00-000.' },
-  COD_AMOUNT_ZERO: { field: 'cashOnDeliveryAmount', message: 'Kwota pobrania nie może być zerowa.' },
-  POINT_NOT_FOUND: { field: 'pointCode', message: 'Nieznany punkt odbioru.' },
-  IDEMPOTENCY_KEY_REUSED: { field: null, message: 'Ta paczka została już wysłana z innymi danymi. Odśwież stronę i spróbuj ponownie.' },
+/** API error code (422 `code`) → form field + text key. */
+const CODES: Record<string, { field: string | null; key: TextKey }> = {
+  RECIPIENT_PHONE_REQUIRED: { field: 'recipient.phoneNumber', key: 'error.recipientPhoneRequired' },
+  POINT_REQUIRED: { field: 'pointCode', key: 'error.pointRequired' },
+  RECIPIENT_NAME_REQUIRED: { field: 'recipient.firstName', key: 'error.recipientName' },
+  SENDER_EMAIL_REQUIRED: { field: 'sender.email', key: 'error.senderEmail' },
+  SENDER_PHONE_REQUIRED: { field: 'sender.phoneNumber', key: 'error.senderPhone' },
+  SENDER_CITY_REQUIRED: { field: 'sender.city', key: 'error.senderCity' },
+  SENDER_STREET_REQUIRED: { field: 'sender.streetName', key: 'error.senderStreet' },
+  SENDER_BUILDING_REQUIRED: { field: 'sender.buildingNumber', key: 'error.senderBuilding' },
+  SENDER_POSTCODE_REQUIRED: { field: 'sender.postCode', key: 'error.senderPostCode' },
+  SENDER_NAME_REQUIRED: { field: 'sender.firstName', key: 'error.senderName' },
+  TRANSFER_DESCRIPTION_REQUIRED: { field: 'transferDescription', key: 'error.transferDescription' },
+  COD_AMOUNT_INVALID: { field: 'cashOnDeliveryAmount', key: 'error.codInvalid' },
+  RECIPIENT_PHONE_INVALID: { field: 'recipient.phoneNumber', key: 'error.phone' },
+  DECLARED_VALUE_INVALID: { field: 'packValue', key: 'error.packValue' },
+  RECIPIENT_POSTCODE_INVALID: { field: 'recipient.postCode', key: 'error.postCode' },
+  COD_AMOUNT_ZERO: { field: 'cashOnDeliveryAmount', key: 'error.codZero' },
+  POINT_NOT_FOUND: { field: 'pointCode', key: 'error.unknownPoint' },
+  IDEMPOTENCY_KEY_REUSED: { field: null, key: 'error.keyReused' },
 };
 
-/** The API's validation messages (English text = key) in Polish. */
-const MESSAGES: Record<string, string> = {
-  'Required.': 'Pole wymagane.',
-  'Incorrect e-mail address.': 'Nieprawidłowy adres e-mail.',
-  'Value out of range.': 'Wartość poza zakresem.',
-  'Unknown value.': 'Nieznana wartość.',
-  'At most 2 decimal places.': 'Maksymalnie 2 miejsca po przecinku.',
-  'Incorrect phone number.': 'Nieprawidłowy numer telefonu.',
-  'Postcode must have the format 00-000.': 'Kod pocztowy musi mieć format 00-000.',
-  'First and last name or company name is required.': 'Wymagane imię i nazwisko lub nazwa firmy.',
-  'Transfer description is required with cash on delivery.': 'Przy pobraniu wymagany jest tytuł przelewu.',
+/** The API's validation messages (always English) → text keys. */
+const MESSAGES: Record<string, TextKey> = {
+  'Required.': 'error.required',
+  'Incorrect e-mail address.': 'error.email',
+  'Value out of range.': 'error.range',
+  'Unknown value.': 'error.unknownValue',
+  'At most 2 decimal places.': 'error.decimals',
+  'Incorrect phone number.': 'error.phone',
+  'Postcode must have the format 00-000.': 'error.postCode',
+  'First and last name or company name is required.': 'error.nameOrCompany',
+  'Transfer description is required with cash on delivery.': 'error.transferDescription',
 };
 
 /** "Sender.Email" (C# path in the 400 ValidationProblem) → "sender.email" (form control path). */
@@ -52,10 +51,11 @@ export function toControlPath(key: string): string {
     .join('.');
 }
 
-function polish(message: string): string {
+function toMessage(text: string): Message {
   // "At most {1} characters." arrives formatted, e.g. "At most 50 characters."
-  const tooLong = /^At most (\d+) characters\.$/.exec(message);
-  return tooLong ? `Maksymalnie ${tooLong[1]} znaków.` : (MESSAGES[message] ?? message);
+  const tooLong = /^At most (\d+) characters\.$/.exec(text);
+  if (tooLong) return { key: 'error.tooLong', params: { max: tooLong[1] } };
+  return MESSAGES[text] ? { key: MESSAGES[text] } : { key: 'error.raw', params: { text } };
 }
 
 /**
@@ -67,19 +67,24 @@ export function labelErrors(error: HttpErrorResponse): FieldError[] {
   const problem = (error.error ?? {}) as ProblemDetails;
   if (error.status === 400 && problem.errors) {
     return Object.entries(problem.errors).flatMap(([key, messages]) =>
-      messages.map((m) => ({ field: toControlPath(key), message: polish(m) })),
+      messages.map((m) => ({ field: toControlPath(key), message: toMessage(m) })),
     );
   }
   if (error.status === 422 && problem.code) {
-    return [CODES[problem.code] ?? { field: null, message: `Nie udało się utworzyć etykiety (kod ${problem.code}).` }];
+    const known = CODES[problem.code];
+    return [
+      known
+        ? { field: known.field, message: { key: known.key } }
+        : { field: null, message: { key: 'error.unknownCode', params: { code: problem.code } } },
+    ];
   }
   if (error.status === 0) {
-    return [{ field: null, message: 'Brak połączenia z serwisem etykiet. Sprawdź, czy API działa (http://localhost:5080).' }];
+    return [{ field: null, message: { key: 'error.noConnection' } }];
   }
   if (error.status === 503) {
-    return [{ field: null, message: 'Baza danych jest niedostępna. Spróbuj ponownie później.' }];
+    return [{ field: null, message: { key: 'error.database' } }];
   }
-  return [{ field: null, message: 'Coś poszło nie tak. Spróbuj ponownie później.' }];
+  return [{ field: null, message: { key: 'error.general' } }];
 }
 
 /**

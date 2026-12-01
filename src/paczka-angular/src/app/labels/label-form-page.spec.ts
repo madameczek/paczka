@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { I18n } from '../core/i18n/i18n';
 import { environment } from '../../environments/environment';
 import { LabelFormPage } from './label-form-page';
 
@@ -90,6 +91,21 @@ describe('LabelFormPage', () => {
     expect(first).toMatch(/^[0-9a-f-]{36}$/);
     expect(retry).toBe(first);
     expect(changed).not.toBe(first);
+  });
+
+  it('an error shown already follows the language (field and form)', async () => {
+    const fixture = await create();
+    const page = fixture.componentInstance;
+    page.fillTestData();
+    page.submit();
+    http.expectOne(`${base}/labels`).flush({ errors: { 'Sender.Email': ['Required.'], Sender: ['Required.'] } }, { status: 400, statusText: 'Bad Request' });
+    expect(page.error('sender.email')).toBe('Pole wymagane.');
+
+    TestBed.inject(I18n).use('en');
+
+    expect(page.error('sender.email')).toBe('Required field.');
+    expect(page.formError()).toBe('Required field.');
+    localStorage.clear();
   });
 
   it('package value of spaces only is "required", not silently 0', async () => {

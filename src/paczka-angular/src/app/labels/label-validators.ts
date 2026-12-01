@@ -1,5 +1,6 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { parseAmount } from '../core/api-errors';
+import { Message } from '../core/i18n/i18n';
 
 // The same rules as the DTO attributes in Paczka.Contracts (arch §1.3) – caught in the browser before sending;
 // the server checks again and its 400 / 422 answers are shown on the same fields.
@@ -49,20 +50,20 @@ export const transferDescriptionWithCod: ValidatorFn = (form: AbstractControl): 
   return null;
 };
 
-/** Polish message for the first error of a control (client rules or the server's text). */
-export function errorMessage(errors: ValidationErrors | null | undefined): string | null {
+/** Message for the first error of a control (client rules or the server's answer). */
+export function errorMessage(errors: ValidationErrors | null | undefined): Message | null {
   if (!errors) return null;
-  if (errors['server']) return errors['server'] as string;
-  if (errors['required']) return 'Pole wymagane.';
-  if (errors['nameOrCompany']) return 'Wymagane imię i nazwisko lub nazwa firmy.';
-  if (errors['requiredWithCod']) return 'Przy pobraniu wymagany jest tytuł przelewu.';
-  if (errors['email']) return 'Nieprawidłowy adres e-mail.';
-  if (errors['maxlength']) return `Maksymalnie ${(errors['maxlength'] as { requiredLength: number }).requiredLength} znaków.`;
-  if (errors['postcode']) return 'Kod pocztowy musi mieć format 00-000.';
-  if (errors['phone']) return 'Nieprawidłowy numer telefonu.';
-  if (errors['number']) return 'Wpisz liczbę, np. 1000 lub 99,50.';
-  if (errors['decimals']) return 'Maksymalnie 2 miejsca po przecinku.';
-  if (errors['range']) return 'Wartość poza zakresem.';
-  if (errors['unknownPoint']) return 'Nieznany punkt odbioru.';
-  return 'Nieprawidłowa wartość.';
+  if (errors['server']) return errors['server'] as Message;
+  if (errors['required']) return { key: 'error.required' };
+  if (errors['nameOrCompany']) return { key: 'error.nameOrCompany' };
+  if (errors['requiredWithCod']) return { key: 'error.transferDescription' };
+  if (errors['email']) return { key: 'error.email' };
+  if (errors['maxlength']) return { key: 'error.tooLong', params: { max: (errors['maxlength'] as { requiredLength: number }).requiredLength } };
+  if (errors['postcode']) return { key: 'error.postCode' };
+  if (errors['phone']) return { key: 'error.phone' };
+  if (errors['number']) return { key: 'error.number' };
+  if (errors['decimals']) return { key: 'error.decimals' };
+  if (errors['range']) return { key: 'error.range' };
+  if (errors['unknownPoint']) return { key: 'error.unknownPoint' };
+  return { key: 'error.invalid' };
 }

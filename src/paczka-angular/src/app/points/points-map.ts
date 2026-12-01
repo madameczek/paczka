@@ -1,5 +1,6 @@
-import { Component, ElementRef, OnDestroy, afterNextRender, effect, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, afterNextRender, effect, inject, input, output, viewChild } from '@angular/core';
 import L from 'leaflet';
+import { I18n } from '../core/i18n/i18n';
 import { Point } from '../core/models';
 
 /** The visible map area – plain numbers, so the page does not depend on Leaflet. */
@@ -19,13 +20,15 @@ export interface MapBounds {
  */
 @Component({
   selector: 'app-points-map',
-  template: `<div #map class="rounded border map" role="region" aria-label="Mapa punktów"></div>`,
+  template: `<div #map class="rounded border map" role="region" [attr.aria-label]="t('map.label')"></div>`,
   styles: `
     .map { height: 440px; }
     @media (max-width: 575.98px) { .map { height: 320px; } }
   `,
 })
 export class PointsMap implements OnDestroy {
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
   readonly points = input.required<Point[]>();
   /** Fired by the "Wybierz" button in a popup. */
   readonly selected = output<string>();
@@ -44,6 +47,7 @@ export class PointsMap implements OnDestroy {
   private readonly element = viewChild.required<ElementRef<HTMLDivElement>>('map');
   private map?: L.Map;
   private cluster?: L.MarkerClusterGroup;
+  private zoom?: L.Control.Zoom;
   private readonly markers = new Map<string, L.Marker>();
 
   constructor() {
@@ -52,7 +56,8 @@ export class PointsMap implements OnDestroy {
       (globalThis as unknown as { L: typeof L }).L = L;
       await import('leaflet.markercluster');
       if (this.destroyed) return; // the page was left while the plugin loaded
-      this.map = L.map(this.element().nativeElement);
+      this.map = L.map(this.element().nativeElement, { zoomControl: false });
+      this.translateMap();
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -82,6 +87,7 @@ export class PointsMap implements OnDestroy {
       this.draw(this.points());
     });
     effect(() => this.draw(this.points()));
+    effect(() => this.translateMap());
   }
 
   /** List → map: zoom to the point (opening its cluster) and open its popup. */
@@ -101,6 +107,16 @@ export class PointsMap implements OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.map?.remove();
+  }
+
+  /** Leaflet's own texts: new zoom buttons in the current language; an open popup is closed (the next one is translated). */
+  private translateMap(): void {
+    const zoomInTitle = this.t('map.zoomIn');
+    const zoomOutTitle = this.t('map.zoomOut');
+    if (!this.map) return; // not rendered yet
+    this.zoom?.remove();
+    this.zoom = L.control.zoom({ zoomInTitle, zoomOutTitle }).addTo(this.map);
+    this.map.closePopup();
   }
 
   private draw(points: Point[]): void {
@@ -148,8 +164,8 @@ export class PointsMap implements OnDestroy {
     box.append(title, el('div', undefined, `${p.streetName ?? ''} ${p.buildingNumber ?? ''}`.trim()));
     box.append(el('div', 'text-muted', `${p.zipCode ?? ''} ${p.city}`.trim()));
     if (p.location) box.append(el('div', 'fst-italic', p.location));
-    if (p.openingHours) box.append(el('div', undefined, `Godziny otwarcia: ${p.openingHours}`));
-    const select = el('button', 'btn btn-sm btn-danger mt-2', 'Wybierz') as HTMLButtonElement;
+    if (p.openingHours) box.append(el('div', undefined, this.t('map.hours', { hours: p.openingHours })));
+    const select = el('button', 'btn btn-sm btn-primary mt-2', this.t('points.choose')) as HTMLButtonElement;
     select.type = 'button';
     select.addEventListener('click', () => this.selected.emit(p.pointCode));
     box.append(select);

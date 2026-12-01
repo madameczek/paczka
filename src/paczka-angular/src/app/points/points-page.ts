@@ -2,6 +2,7 @@ import { Component, computed, inject, linkedSignal, signal, viewChild } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { I18n } from '../core/i18n/i18n';
 import { ParcelApi } from '../core/parcel-api';
 import { Point } from '../core/models';
 import { MapBounds, PointsMap } from './points-map';
@@ -19,6 +20,7 @@ import { MapBounds, PointsMap } from './points-map';
 })
 export class PointsPage {
   private readonly api = inject(ParcelApi);
+  protected readonly t = inject(I18n).t;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly mapView = viewChild(PointsMap);

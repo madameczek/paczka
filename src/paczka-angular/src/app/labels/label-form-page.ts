@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,6 +7,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { labelErrors, parseAmount } from '../core/api-errors';
+import { I18n, Message } from '../core/i18n/i18n';
 import { BoxSize, LabelRequest, Party, Point } from '../core/models';
 import { ParcelApi } from '../core/parcel-api';
 import { PHONE, POSTCODE, amount, errorMessage, nameOrCompany, requiredText, transferDescriptionWithCod } from './label-validators';
@@ -25,6 +26,9 @@ type PointLookup = { state: 'empty' } | { state: 'loading' } | { state: 'found';
 })
 export class LabelFormPage {
   private readonly api = inject(ParcelApi);
+  private readonly i18n = inject(I18n);
+  protected readonly t = this.i18n.t;
+  protected readonly money = this.i18n.money;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder).nonNullable;
@@ -32,10 +36,10 @@ export class LabelFormPage {
   private readonly injector = inject(Injector);
 
   /** The same values as SizeCards.cs in the API. */
-  readonly boxSizes: { size: BoxSize; dimensions: string; maxWeight: number; price: string }[] = [
-    { size: 'S', dimensions: '8 × 38 × 60 cm', maxWeight: 5, price: '11,90' },
-    { size: 'M', dimensions: '19 × 38 × 60 cm', maxWeight: 15, price: '13,90' },
-    { size: 'L', dimensions: '38 × 38 × 60 cm', maxWeight: 25, price: '16,90' },
+  readonly boxSizes: { size: BoxSize; dimensions: string; maxWeight: number; price: number }[] = [
+    { size: 'S', dimensions: '8 × 38 × 60 cm', maxWeight: 5, price: 11.9 },
+    { size: 'M', dimensions: '19 × 38 × 60 cm', maxWeight: 15, price: 13.9 },
+    { size: 'L', dimensions: '38 × 38 × 60 cm', maxWeight: 25, price: 16.9 },
   ];
   readonly showTestData = !environment.production;
 
@@ -45,7 +49,8 @@ export class LabelFormPage {
   private lastSent: { body: string; key: string } | null = null;
 
   /** A problem with the whole form (service down, unknown code from the server …). */
-  readonly formError = signal<string | null>(null);
+  private readonly formMessages = signal<Message[]>([]);
+  readonly formError = computed(() => this.formMessages().map(this.i18n.message).join(' ') || null);
   readonly lookup = signal<PointLookup>({ state: 'empty' });
 
   private party(sender: boolean): FormGroup {
@@ -112,16 +117,17 @@ export class LabelFormPage {
       });
   }
 
-  /** Polish error text for a control, shown once the field was touched or the form submitted. */
+  /** Error text for a control in the current language, shown once the field was touched or the form submitted. */
   error(path: string): string | null {
     const control = this.form.get(path);
-    return control && control.invalid && (control.touched || control.dirty) ? errorMessage(control.errors) : null;
+    const message = control && control.invalid && (control.touched || control.dirty) ? errorMessage(control.errors) : null;
+    return message && this.i18n.message(message);
   }
 
   submit(): void {
-    this.formError.set(null);
+    this.formMessages.set([]);
     if (this.lookup().state === 'unknown') {
-      this.setServerError('pointCode', 'Nieznany punkt odbioru.');
+      this.setServerError('pointCode', { key: 'error.unknownPoint' });
     }
     if (this.form.invalid || this.sending()) {
       this.form.markAllAsTouched();
@@ -138,16 +144,16 @@ export class LabelFormPage {
       },
       error: (e: HttpErrorResponse) => {
         this.sending.set(false);
-        const general: string[] = [];
+        const general: Message[] = [];
         for (const { field, message } of labelErrors(e)) {
           // only single fields show their own message; anything else ("sender", unknown keys) goes to the top
           if (field && this.form.get(field) instanceof FormControl) {
             this.setServerError(field, message);
-          } else if (!general.includes(message)) {
+          } else if (!general.some((m) => this.i18n.message(m) === this.i18n.message(message))) {
             general.push(message);
           }
         }
-        this.formError.set(general.length ? general.join(' ') : null);
+        this.formMessages.set(general);
         this.focusFirstError();
       },
     });
@@ -182,7 +188,7 @@ export class LabelFormPage {
     );
   }
 
-  private setServerError(path: string, message: string): void {
+  private setServerError(path: string, message: Message): void {
     const control: AbstractControl | null = this.form.get(path);
     control?.setErrors({ ...(control.errors ?? {}), server: message });
     control?.markAsTouched();
