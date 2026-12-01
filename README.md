@@ -78,3 +78,8 @@ protects a single label; it does not replace sign-in.
 
 Connection strings and other secrets come from user-secrets or environment variables and are never in the repository.
 Personal data is not written to logs.
+
+## License
+
+[MIT](LICENSE). The embedded Lato font has its own license, the
+[SIL Open Font License](src/paczka/Paczka.Services/Labels/Infrastructure/Fonts/OFL.txt).
