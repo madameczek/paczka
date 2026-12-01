@@ -134,6 +134,7 @@ export const pl = {
   'error.unknownCode': 'Nie udało się utworzyć etykiety (kod {code}).',
   'error.noConnection': 'Brak połączenia z serwisem etykiet. Spróbuj ponownie.',
   'error.database': 'Baza danych jest niedostępna. Spróbuj ponownie później.',
+  'error.tooManyRequests': 'Zbyt wiele przesyłek w krótkim czasie. Odczekaj minutę i spróbuj ponownie.',
   'error.general': 'Coś poszło nie tak. Spróbuj ponownie później.',
   'error.raw': '{text}',
 } as const;

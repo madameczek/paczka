@@ -136,6 +136,7 @@ export const en: Record<keyof typeof pl, string> = {
   'error.unknownCode': 'The label could not be created (code {code}).',
   'error.noConnection': 'No connection to the label service. Try again.',
   'error.database': 'The database is unavailable. Try again later.',
+  'error.tooManyRequests': 'Too many parcels sent in a short time. Wait a minute and try again.',
   'error.general': 'Something went wrong. Try again later.',
   'error.raw': '{text}',
 };

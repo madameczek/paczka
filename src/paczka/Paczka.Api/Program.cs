@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.ResponseCompression;
 using Paczka.Api.Logging;
 using Paczka.Api.Middleware;
+using Paczka.Api.RateLimiting;
 using Paczka.Api.Rest;
 using Paczka.Services;
 using Scalar.AspNetCore;
@@ -59,6 +60,7 @@ try
         o.Providers.Add<GzipCompressionProvider>();
     });
 
+    builder.Services.AddLabelRateLimiting();
     builder.Services.AddHealthChecks();
 
     var app = builder.Build();
@@ -69,6 +71,7 @@ try
     app.UseStatusCodePages();
     app.UseResponseCompression();
     app.UseCors();
+    app.UseRateLimiter();                // after CORS: the browser app must be able to read the 429
 
     if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
     {

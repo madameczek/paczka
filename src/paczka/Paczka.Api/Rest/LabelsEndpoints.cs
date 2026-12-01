@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Paczka.Api.RateLimiting;
 using Paczka.Contracts;
 using Paczka.Services.Labels.Core;
 
@@ -52,12 +53,14 @@ internal sealed class LabelsEndpoints : IApiEndpoint
                 response.Headers.CacheControl = "no-store";
                 return TypedResults.Created($"{RouteConsts.Base}/{RouteConsts.Labels}/{label.ParcelNumber}", label);
             })
+            .RequireRateLimiting(RateLimitingSetup.CreateLabelPolicy)
             .WithName("CreateLabel")
             .WithTags("Labels")
             .WithSummary("Create a parcel and its label")
             .WithDescription("The Idempotency-Key header (a UUID made by the client) is required: the same key with the same data returns the first parcel, with other data 422 IDEMPOTENCY_KEY_REUSED. Fetch the label again with GET /labels/{parcelNumber} and the token of this answer. Price: S 11.90, M 13.90, L 16.90 PLN. Amounts in PLN; COD (cashOnDeliveryAmount) needs a transferDescription.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         api.MapGet(RouteConsts.LabelByNumber, async Task<Results<Ok<LabelResponse>, NotFound>> (

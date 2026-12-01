@@ -43,6 +43,7 @@ describe('labelErrors', () => {
   it('no connection and 503: one message for the form', () => {
     expect(labelErrors(problem(0, null))[0]).toEqual(expect.objectContaining({ field: null }));
     expect(labelErrors(problem(503, {}))[0].message).toEqual({ key: 'error.database' });
+    expect(labelErrors(problem(429, { code: 'RATE_LIMITED' }))).toEqual([{ field: null, message: { key: 'error.tooManyRequests' } }]);
   });
 });
 

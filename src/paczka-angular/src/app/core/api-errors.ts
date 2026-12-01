@@ -61,7 +61,7 @@ function toMessage(text: string): Message {
 /**
  * Turns an HTTP error from POST /labels into field errors for the form:
  * 400 → every field error (our stricter rules, all at once); 422 → the API code on its field;
- * 0 / 5xx → one message for the whole form.
+ * 0 / 429 / 5xx → one message for the whole form.
  */
 export function labelErrors(error: HttpErrorResponse): FieldError[] {
   const problem = (error.error ?? {}) as ProblemDetails;
@@ -80,6 +80,9 @@ export function labelErrors(error: HttpErrorResponse): FieldError[] {
   }
   if (error.status === 0) {
     return [{ field: null, message: { key: 'error.noConnection' } }];
+  }
+  if (error.status === 429) {
+    return [{ field: null, message: { key: 'error.tooManyRequests' } }];
   }
   if (error.status === 503) {
     return [{ field: null, message: { key: 'error.database' } }];

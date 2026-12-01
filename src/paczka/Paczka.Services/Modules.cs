@@ -46,7 +46,8 @@ public static class Modules
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.TryAddSingleton<SqlConnectionFactory>();
-        services.AddHybridCache(); // memory only (D23); Redis = config-only addition later
+        // memory only (D23); Redis = config-only addition later. The points list is over the default limit of 1 MB
+        services.AddHybridCache(o => o.MaximumPayloadBytes = 10 * 1024 * 1024);
         // handlers are injected by their concrete type (no mediator, D22)
         foreach (var handler in typeof(Modules).Assembly.GetTypes()
                      .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IHandler).IsAssignableFrom(t)))
