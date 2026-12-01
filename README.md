@@ -16,7 +16,7 @@ summary and get a PDF label. A proof of concept – domestic parcels, point to p
 ## How it is built
 
 ```
-browser ── Angular app (nginx) ── /api ──► REST API (.NET) ── stored procedures ──► SQL Server
+browser ── Angular or Blazor app (nginx) ── /api ──► REST API (.NET) ── stored procedures ──► SQL Server
 ```
 
 | Part | Technology | Details |
@@ -24,6 +24,7 @@ browser ── Angular app (nginx) ── /api ──► REST API (.NET) ── 
 | Back-end | .NET 10, Minimal API, Dapper, FluentValidation, PDFsharp / MigraDoc, ZXing.Net | [src/paczka](src/paczka/README.md) |
 | Database | SQL Server 2022, stored procedures, scripts that can be run again | [src/paczka/db](src/paczka/db/README.md) |
 | Front-end | Angular 22 (signals, zoneless), Bootstrap, Leaflet | [src/paczka-angular](src/paczka-angular/README.md) |
+| Second front-end | Blazor WebAssembly (.NET 10), the same screens on the same API | [src/paczka-blazor](src/paczka-blazor/README.md) |
 | Deployment | Docker, Kubernetes (kustomize) | [deploy](deploy/README.md) |
 
 ### Modules of the back-end
@@ -40,6 +41,8 @@ browser ── Angular app (nginx) ── /api ──► REST API (.NET) ── 
 - **A label is opened with a secret token**, not with its guessable number. In the link it is after `#`, so it does not
   reach server logs.
 - **Errors by field.** The API reports all wrong fields at once; the form shows each at its field, in the chosen language.
+- **Two front-ends, one set of rules.** The Blazor app runs the validation attributes of the API contracts and takes its texts
+  from the Angular dictionaries with a [source generator](src/paczka-blazor/Paczka.Blazor.TextGenerator/TextGenerator.cs); the same Playwright tests cover both.
 - **Layers are folders, checked by tests** ([LayerRulesTests](src/paczka/tests/Paczka.Architecture.Tests/LayerRulesTests.cs)).
 - **Rate limit** for creating labels, per client address, with the header of a CDN as an option.
 
@@ -69,7 +72,8 @@ Or in containers: [deploy](deploy/README.md).
 | .NET – unit, API, architecture | `dotnet test --solution Paczka.slnx` in `src/paczka` |
 | SQL – procedures, on a throwaway database | `pwsh tools/db.ps1 -Test` |
 | Angular – unit | `npx ng test --watch=false` in `src/paczka-angular` |
-| End to end – Playwright, with accessibility checks | `npm run e2e` in `src/paczka-angular` |
+| Blazor – unit | `dotnet test --solution Paczka.Blazor.slnx` in `src/paczka-blazor` |
+| End to end – Playwright, with accessibility checks, for both front-ends | `npm run e2e` in `src/paczka-angular` ([Blazor](src/paczka-blazor/README.md#tests)) |
 
 ## Security
 
@@ -82,6 +86,7 @@ Personal data is not written to logs.
 ## License
 
 [MIT](LICENSE). The embedded Lato font has its own license, the
-[SIL Open Font License](src/paczka/Paczka.Services/Labels/Infrastructure/Fonts/OFL.txt).
+[SIL Open Font License](src/paczka/Paczka.Services/Labels/Infrastructure/Fonts/OFL.txt). Bootstrap, Leaflet
+and Leaflet.markercluster in `src/paczka-blazor/Paczka.Blazor/wwwroot/lib` have their own (MIT, BSD 2-Clause, MIT).
 
-The logo (`src/paczka-angular/public/favicon.ico`) is not covered by the MIT license: all rights reserved.
+The logo (`favicon.ico` of both front-ends) is not covered by the MIT license: all rights reserved.

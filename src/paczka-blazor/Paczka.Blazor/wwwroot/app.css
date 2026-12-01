@@ -1,0 +1,116 @@
+/* Global styles: the same theme as the Angular app (src/paczka-angular/src/styles.scss). */
+
+/* map markers */
+.point-marker {
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .35);
+  background: #6c757d;
+}
+.point-ppp { background: var(--brand-line); }
+
+.point-row { cursor: pointer; }
+
+.label-preview {
+  height: 75vh;
+  min-height: 420px;
+}
+
+/* Orange theme: Bootstrap's own variables. The orange is a background with dark text on it (5.7:1; white would be 3.2:1).
+   Text on white uses --brand-dark (≥ 4.5:1), borders and marks --brand-line (≥ 3:1) – WCAG AA. */
+:root {
+  --brand: #f26522;
+  --brand-hover: #f47a3f;
+  --brand-active: #f58a55;
+  --on-brand: #2b0d04;
+  --brand-line: #ea580c;
+  --brand-dark: #9a3412;
+  --bs-primary: var(--brand-line);
+  --bs-primary-rgb: 234, 88, 12;
+  --bs-link-color: var(--brand-dark);
+  --bs-link-color-rgb: 154, 52, 18;
+  --bs-link-hover-color: #7c2d12;
+  --bs-link-hover-color-rgb: 124, 45, 18;
+  --bs-focus-ring-color: rgba(234, 88, 12, .4);
+  --bs-code-color: #7c2d12;
+}
+.btn-primary {
+  --bs-btn-color: var(--on-brand);
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-color: var(--on-brand);
+  --bs-btn-hover-bg: var(--brand-hover);
+  --bs-btn-hover-border-color: var(--brand-hover);
+  --bs-btn-active-color: var(--on-brand);
+  --bs-btn-active-bg: var(--brand-active);
+  --bs-btn-active-border-color: var(--brand-active);
+  --bs-btn-disabled-color: var(--on-brand);
+  --bs-btn-disabled-bg: var(--brand);
+  --bs-btn-disabled-border-color: var(--brand);
+  --bs-btn-focus-shadow-rgb: 234, 88, 12;
+  font-weight: 600;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--brand-dark);
+  --bs-btn-border-color: var(--brand-line);
+  --bs-btn-hover-color: var(--on-brand);
+  --bs-btn-hover-bg: var(--brand);
+  --bs-btn-hover-border-color: var(--brand-line);
+  --bs-btn-active-color: var(--on-brand);
+  --bs-btn-active-bg: var(--brand-hover);
+  --bs-btn-active-border-color: var(--brand-line);
+  --bs-btn-focus-shadow-rgb: 234, 88, 12;
+}
+.form-control:focus { border-color: var(--brand-line); box-shadow: 0 0 0 .25rem rgba(234, 88, 12, .25); }
+.form-check-input:checked { background-color: var(--brand-line); border-color: var(--brand-line); }
+.form-check-input:focus { border-color: var(--brand-line); box-shadow: 0 0 0 .25rem rgba(234, 88, 12, .25); }
+.table { --bs-table-active-bg: #ffedd5; }
+
+.app-navbar {
+  background-color: var(--brand);
+  --bs-navbar-color: var(--on-brand);
+  --bs-navbar-hover-color: var(--on-brand);
+  --bs-navbar-active-color: var(--on-brand);
+  --bs-navbar-brand-color: var(--on-brand);
+  --bs-navbar-brand-hover-color: var(--on-brand);
+}
+.app-navbar .nav-link:hover,
+.app-navbar .nav-link.active { text-decoration: underline; text-underline-offset: .3em; }
+.app-navbar .btn-outline-dark {
+  --bs-btn-color: var(--on-brand);
+  --bs-btn-border-color: var(--on-brand);
+  --bs-btn-hover-bg: var(--on-brand);
+  --bs-btn-hover-border-color: var(--on-brand);
+  --bs-btn-active-bg: var(--on-brand);
+  --bs-btn-active-border-color: var(--on-brand);
+}
+
+/* map clusters: dark text on orange */
+.marker-cluster { background-color: rgba(253, 186, 116, .6); }
+.marker-cluster div { background-color: rgba(251, 146, 60, .9); color: #212529; }
+
+/* parcel size cards: the whole card is the label of its radio button */
+.size-card { cursor: pointer; }
+.size-card:has(input:checked) { border-color: var(--brand-line); box-shadow: 0 0 0 1px var(--brand-line); background: #fff7ed; }
+
+/* summary panel of the form: stays in view while the form scrolls (desktop) */
+@media (min-width: 992px) { .summary-panel { position: sticky; top: 1rem; } }
+
+/* ---- components ---- */
+.suggestions { z-index: 1000; max-height: 18rem; overflow-y: auto; }
+.suggestions li { cursor: pointer; }
+.suggestions li.marked { background: #ffedd5; }
+
+.map { height: 440px; }
+@media (max-width: 575.98px) { .map { height: 320px; } }
+
+.points-dialog { width: min(960px, calc(100vw - 1rem)); max-width: none; max-height: calc(100dvh - 1rem); overflow-y: auto; }
+.points-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+
+.stepper li { padding-top: .4rem; border-top: 4px solid #dee2e6; color: #595f64; font-size: .9rem; }
+.stepper li.done { border-color: var(--brand-line); }
+.stepper li.current { border-color: var(--brand-line); color: var(--brand-dark); font-weight: 600; }
+
+/* while the .NET runtime is downloaded; Blazor sets the percentage */
+.loading-page { max-width: 20rem; margin: 30vh auto 0; text-align: center; }
+.loading-bar { height: 6px; border-radius: 3px; background: linear-gradient(var(--brand), var(--brand)) 0 / var(--blazor-load-percentage, 0%) 100% no-repeat #dee2e6; }

@@ -1,0 +1,74 @@
+@inherits LocalizedComponent
+@* Step 2: everything that will be sent, read only. *@
+@{
+    var card = SizeCards.For(Request.BoxSize);
+}
+<div class="row g-3">
+    <div class="col-md-6">
+        <section class="card h-100" aria-labelledby="summary-parcel"><div class="card-body">
+            <h3 class="h6" id="summary-parcel">@T(Key.FormParcel)</h3>
+            <div data-testid="summary-size">@T(Key.FormSizeCard, ("size", card.Size), ("dimensions", card.Dimensions), ("weight", card.MaxWeight), ("price", Money(card.Price)))</div>
+            <div>@T(Key.SummaryPackValue, ("amount", Money(Request.PackValue)))</div>
+            @if (Request.Insurance)
+            {
+                <div>@T(Key.FormInsurance)</div>
+            }
+            @if (Request.CashOnDeliveryAmount is { } cod)
+            {
+                <div>@T(Key.SummaryCod, ("amount", Money(cod)))</div>
+                <div>@T(Key.FormTransferDescription): @Request.TransferDescription</div>
+            }
+            @if (Request.OrderReference is { } reference)
+            {
+                <div>@T(Key.FormOrderReference): @reference</div>
+            }
+        </div></section>
+    </div>
+    <div class="col-md-6">
+        <section class="card h-100" aria-labelledby="summary-point"><div class="card-body">
+            <h3 class="h6" id="summary-point">@T(Key.FormPoint)</h3>
+            <div><code>@Point.PointCode</code></div>
+            <div>@Point.StreetName @Point.BuildingNumber, @Point.ZipCode @Point.City</div>
+            @if (Point.OpeningHours is { } hours)
+            {
+                <div class="small text-body-secondary">@hours</div>
+            }
+        </div></section>
+    </div>
+    @foreach (var (id, title, party) in Parties)
+    {
+        <div class="col-md-6">
+            <section class="card h-100" aria-labelledby="@id"><div class="card-body text-break">
+                <h3 class="h6" id="@id">@T(title)</h3>
+                @foreach (var line in Lines(party))
+                {
+                    <div>@line</div>
+                }
+            </div></section>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LabelRequest Request { get; set; } = default!;
+    [Parameter, EditorRequired] public Point Point { get; set; } = default!;
+
+    private (string, string, IParty)[] Parties =>
+        [("summary-recipient", Key.FormRecipient, Request.Recipient), ("summary-sender", Key.FormSender, Request.Sender)];
+
+    /// <summary>Name, company, address and contact lines; empty ones left out.</summary>
+    private static IEnumerable<string> Lines(IParty p)
+    {
+        static string Join(string separator, params string?[] parts) => string.Join(separator, parts.Where(s => !string.IsNullOrEmpty(s)));
+        string?[] lines =
+        [
+            Join(" ", p.FirstName, p.LastName),
+            p.CompanyName,
+            Join(" / ", Join(" ", p.StreetName, p.BuildingNumber), p.FlatNumber),
+            Join(" ", p.PostCode, p.City),
+            p.Email,
+            p.PhoneNumber,
+        ];
+        return lines.Where(l => !string.IsNullOrEmpty(l))!;
+    }
+}

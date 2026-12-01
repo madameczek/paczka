@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Authors>Marek Adameczek</Authors>
+    <Company>Marek Adameczek</Company>
+    <Copyright>© 2026 Marek Adameczek</Copyright>
+  </PropertyGroup>
+</Project>

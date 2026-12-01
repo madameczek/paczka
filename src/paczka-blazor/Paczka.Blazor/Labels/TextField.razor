@@ -1,0 +1,43 @@
+@* Label + input + error of one field of the label form. *@
+@inherits LocalizedComponent
+@{
+    var message = State.Error(Path) is { } m ? I18n.T(m) : null;
+}
+<div class="@Col">
+    <label class="form-label" for="@Path">@Label@if (Required) { <span aria-hidden="true"> *</span> }</label>
+    <input class="form-control @(message is null ? "" : "is-invalid")" id="@Path" type="@Type" inputmode="@InputMode"
+           aria-invalid="@(message is null ? "false" : "true")" aria-describedby="@(message is null ? null : $"{Path}-error")"
+           aria-required="@(Required ? "true" : null)" value="@Value" @oninput="InputAsync" @onblur="() => State.Touch(Path)" />
+    @if (message is not null)
+    {
+        <div class="invalid-feedback d-block" id="@($"{Path}-error")">@message</div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public LabelFormState State { get; set; } = default!;
+    /// <summary>Path of the field, e.g. <c>sender.email</c>: id of the input and key of its errors.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string Col { get; set; } = "col-md-6";
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public bool Required { get; set; }
+
+    // errors are not parameters, so the parent's redraw alone would not reach this field
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        State.Updated += StateHasChanged;
+    }
+
+    protected override void OnDispose() => State.Updated -= StateHasChanged;
+
+    private async Task InputAsync(ChangeEventArgs e)
+    {
+        await ValueChanged.InvokeAsync((string?)e.Value);
+        State.Changed(Path);
+    }
+}

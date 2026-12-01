@@ -1,0 +1,38 @@
+@inherits LocalizedComponent
+@inject IJSRuntime Js
+@* "Choose on the map" pop-up; the parent shows it with @if and removes it on Closed. *@
+<dialog @ref="dialog" class="points-dialog border-0 rounded p-3" aria-labelledby="points-dialog-title">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0" id="points-dialog-title">@T(Key.FormChooseOnMap)</h2>
+        <button type="button" class="btn-close" aria-label="@T(Key.DialogClose)" @onclick="CloseAsync"></button>
+    </div>
+    <PointsBrowser @bind-City="city" Selected="ChooseAsync" />
+</dialog>
+
+@code {
+    [Parameter] public EventCallback<Point> Selected { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private ElementReference dialog;
+    private DotNetObjectReference<PointsDialog>? self;
+    private string city = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        self = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("paczka.showModal", dialog, self);
+    }
+
+    [JSInvokable] public Task OnClosed() => Closed.InvokeAsync();
+
+    private async Task ChooseAsync(Point p)
+    {
+        await Selected.InvokeAsync(p);
+        await CloseAsync();
+    }
+
+    private async Task CloseAsync() => await Js.InvokeVoidAsync("paczka.closeDialog", dialog);
+
+    protected override void OnDispose() => self?.Dispose();
+}

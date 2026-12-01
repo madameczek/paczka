@@ -1,0 +1,144 @@
+@page "/labels/{ParcelNumber}"
+@inherits LocalizedComponent
+@inject ParcelApi Api
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+@* Step 3 of sending, and the page a label link opens. Right after creating, the label is in the history state (also after a reload);
+   a link opened fresh fetches it with the token after '#'. Never a new parcel. *@
+<PageTitle>@T(Key.TitleLabel) – Paczka</PageTitle>
+<h1 class="h3 mb-3">@T(Key.LabelHeading)</h1>
+@if (justCreated)
+{
+    <Stepper Step="3" />
+}
+
+@switch (view)
+{
+    case View.Loading:
+        <p class="text-muted">@T(Key.LabelLoading)</p>
+        break;
+    case View.NotFound:
+        <div class="alert alert-warning">@T(Key.LabelNotFound, ("number", ParcelNumber))</div>
+        <a class="btn btn-outline-secondary" href="">@T(Key.FormHeading)</a>
+        break;
+    case View.NoToken:
+        <div class="alert alert-warning">@T(Key.LabelNoToken)</div>
+        <a class="btn btn-outline-secondary" href="">@T(Key.FormHeading)</a>
+        break;
+    case View.Error:
+        <div class="alert alert-danger">@T(Key.LabelError)</div>
+        break;
+    case View.Ready when label is { } l:
+        <div class="alert alert-success" role="status">@T(Key.LabelCreated)</div>
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <dl class="mb-3">
+                    <dt>@T(Key.LabelNumber)</dt>
+                    <dd><code class="fs-5" data-testid="parcel-number">@l.ParcelNumber</code></dd>
+                    <dt>@T(Key.LabelPrice)</dt>
+                    <dd>@Money(l.Price)</dd>
+                    <dt>@T(Key.LabelPoint)</dt>
+                    <dd><code>@l.PointCode</code></dd>
+                </dl>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary" href="@pdfUrl" download="@($"etykieta-{l.ParcelNumber}.pdf")">@T(Key.LabelDownload)</a>
+                    <a class="btn btn-outline-secondary" href="">@T(Key.LabelNext)</a>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                @if (pdfUrl is not null)
+                {
+                    <iframe src="@pdfUrl" title="@T(Key.LabelPreview)" class="w-100 border rounded label-preview"></iframe>
+                }
+            </div>
+        </div>
+        break;
+}
+
+@code {
+    private enum View { Loading, Ready, NotFound, NoToken, Error }
+
+    [Parameter] public string ParcelNumber { get; set; } = "";
+
+    private View view;
+    private LabelResponse? label;
+    private bool justCreated;
+    /// <summary>The PDF as a blob: URL; freed when replaced or the page is left.</summary>
+    private string? pdfUrl;
+    private CancellationTokenSource? loading;
+    private string? loadedUri;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Nav.LocationChanged += OnLocationChanged;   // only the part after '#' changed: no new parameters, so no OnParametersSet
+    }
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        try
+        {
+            if (new Uri(e.Location).AbsolutePath.EndsWith($"/labels/{Uri.EscapeDataString(ParcelNumber)}", StringComparison.Ordinal))
+            {
+                await LoadAsync();
+                StateHasChanged();
+            }
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        if (loadedUri == Nav.Uri) return;
+        loadedUri = Nav.Uri;
+        loading?.Cancel();
+        var ct = (loading = new()).Token;
+        (view, label) = (View.Loading, null);
+        await SetPdfAsync(null);
+
+        var created = LabelState.Read(Nav.HistoryEntryState, ParcelNumber);
+        justCreated = created is not null;
+        if (created is not null)
+        {
+            await ReadyAsync(created);
+            return;
+        }
+        var token = new Uri(Nav.Uri).Fragment.TrimStart('#');
+        if (token.Length == 0)
+        {
+            view = View.NoToken;
+            return;
+        }
+        try
+        {
+            var found = await Api.LabelAsync(ParcelNumber, token, ct);
+            if (!ct.IsCancellationRequested) await ReadyAsync(found);
+        }
+        catch (OperationCanceledException) { }
+        catch (ApiException e) { if (!ct.IsCancellationRequested) view = e.Status == 404 ? View.NotFound : View.Error; }
+    }
+
+    private async Task ReadyAsync(LabelResponse l)
+    {
+        await SetPdfAsync(l.Pdf);
+        (view, label) = (View.Ready, l);
+    }
+
+    private async Task SetPdfAsync(byte[]? pdf)
+    {
+        if (pdfUrl is not null) await Js.InvokeVoidAsync("paczka.revokeUrl", pdfUrl);
+        pdfUrl = pdf is null ? null : await Js.InvokeAsync<string>("paczka.createPdfUrl", pdf);
+    }
+
+    protected override void OnDispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        loading?.Cancel();
+        if (pdfUrl is not null) ((IJSInProcessRuntime)Js).InvokeVoid("paczka.revokeUrl", pdfUrl);
+    }
+}

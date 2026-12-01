@@ -1,0 +1,40 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject I18n I18n
+@inject HttpClient Http
+<div class="d-flex flex-column min-vh-100">
+    <header>
+        <nav class="navbar navbar-expand-sm app-navbar mb-4" aria-label="@I18n.T(Key.NavMain)">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" href="">Paczka</a>
+                <ul class="navbar-nav me-auto flex-row gap-3">
+                    <li class="nav-item"><NavLink class="nav-link" href="" Match="NavLinkMatch.All">@I18n.T(Key.NavForm)</NavLink></li>
+                    <li class="nav-item"><NavLink class="nav-link" href="points">@I18n.T(Key.NavPoints)</NavLink></li>
+                </ul>
+                <div class="btn-group btn-group-sm" role="group" aria-label="@I18n.T(Key.NavLanguage)">
+                    @foreach (var (lang, name) in Languages)
+                    {
+                        var on = I18n.Lang == lang;
+                        <button type="button" class="btn btn-outline-dark text-uppercase @(on ? "active" : "")" aria-pressed="@(on ? "true" : "false")"
+                                lang="@lang" aria-label="@($"{lang.ToUpperInvariant()} – {name}")" @onclick="() => I18n.Use(lang)">@lang</button>
+                    }
+                </div>
+            </div>
+        </nav>
+    </header>
+    <main class="container flex-grow-1 pb-4">@Body</main>
+    <footer class="border-top py-3 text-muted small">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>API: <span class="badge text-bg-secondary">REST @Http.BaseAddress!.AbsolutePath.TrimEnd('/')</span></span>
+            <span>@I18n.T(Key.FooterTest)</span>
+        </div>
+    </footer>
+</div>
+
+@code {
+    private static readonly (string, string)[] Languages = [("pl", "polski"), ("en", "English")];
+
+    protected override void OnInitialized() => I18n.Changed += StateHasChanged;
+
+    public void Dispose() => I18n.Changed -= StateHasChanged;
+}

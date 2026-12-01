@@ -1,0 +1,115 @@
+@inherits LocalizedComponent
+@inject ParcelApi Api
+@inject IJSRuntime Js
+@* Accessible "combobox": the focus stays in the input, aria-activedescendant tells screen readers which option is marked. *@
+<div class="position-relative">
+    <input @ref="input" class="form-control @(Error is null ? "" : "is-invalid")" type="text" role="combobox" autocomplete="off" maxlength="100"
+           id="@InputId" aria-autocomplete="list" aria-required="true" aria-controls="@ListId" aria-expanded="@(Open ? "true" : "false")"
+           aria-activedescendant="@(Open && active >= 0 ? OptionId(active) : null)" placeholder="@T(Key.SearchPlaceholder)"
+           aria-invalid="@(Error is null ? "false" : "true")" aria-describedby="@((Error is null ? "" : $"{InputId}-error ") + $"{InputId}-hint")"
+           value="@query" @oninput="TypeAsync" @onkeydown="KeyAsync" @onfocus="() => closed = false" @onblur="() => closed = true" />
+    @* mousedown would move the focus out of the input and close the list before the click arrives *@
+    <ul class="list-group position-absolute w-100 shadow suggestions" role="listbox" id="@ListId" hidden="@(!Open)"
+        aria-label="@T(Key.FormPoint)" @onmousedown="() => { }" @onmousedown:preventDefault="true">
+        @for (var i = 0; i < points.Count; i++)
+        {
+            var (n, p) = (i, points[i]);
+            <li @key="p.PointCode" class="list-group-item list-group-item-action @(n == active ? "marked" : "")" role="option" id="@OptionId(n)"
+                aria-selected="@(n == active ? "true" : "false")" @onclick="() => ChooseAsync(p)">
+                <span class="fw-semibold">@p.City</span>, @p.StreetName @p.BuildingNumber
+                <span class="small text-body-secondary">@p.ZipCode · @p.PointCode@(p.CashOnDelivery ? $" · {T(Key.PointCod)}" : "")</span>
+            </li>
+        }
+    </ul>
+</div>
+@if (Error is not null)
+{
+    <div class="invalid-feedback d-block" id="@($"{InputId}-error")">@Error</div>
+}
+<div class="form-text" role="status" id="@($"{InputId}-hint")">@I18n.T(status)</div>
+
+@code {
+    /// <summary>The API's minimum.</summary>
+    private const int MinLength = 3;
+
+    [Parameter, EditorRequired] public string InputId { get; set; } = "";
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<Point> Selected { get; set; }
+
+    private ElementReference input;
+    private string query = "";
+    private Message status = new(Key.SearchHint);
+    private bool closed = true;
+    private int active = -1;
+    private IReadOnlyList<Point> points = [];
+    private CancellationTokenSource? pending;
+
+    private string ListId => $"{InputId}-list";
+    private string OptionId(int i) => $"{ListId}-{i}";
+    private bool Open => !closed && points.Count > 0;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Js.InvokeVoidAsync("paczka.initCombobox", input);
+    }
+
+    /// <summary>Waits for a pause in typing; a newer text cancels the older call.</summary>
+    private async Task TypeAsync(ChangeEventArgs e)
+    {
+        query = (string?)e.Value ?? "";
+        Reset();
+        closed = false;
+        var text = query.Trim();
+        if (text.Length < MinLength) return;
+
+        status = new(Key.SearchLoading);
+        var ct = (pending = new()).Token;
+        try
+        {
+            await Task.Delay(250, ct);
+            var found = await Api.SearchPointsAsync(text, ct);
+            if (ct.IsCancellationRequested) return;
+            points = found;
+            status = found.Count > 0 ? new(Key.SearchFound, "count", $"{found.Count}") : new(Key.SearchNone);
+        }
+        catch (OperationCanceledException) { }
+        catch (ApiException) when (!ct.IsCancellationRequested) { status = new(Key.SearchError); }
+        catch (ApiException) { }
+    }
+
+    private async Task KeyAsync(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "Enter" when Open && active >= 0: await ChooseAsync(points[active]); break;
+            case "Escape": closed = true; break;
+            case "ArrowDown" when points.Count > 0: await MarkAsync((active + 1) % points.Count); break;
+            case "ArrowUp" when points.Count > 0: await MarkAsync(active <= 0 ? points.Count - 1 : active - 1); break;
+        }
+    }
+
+    private async Task MarkAsync(int i)
+    {
+        closed = false;
+        active = i;
+        await Js.InvokeVoidAsync("paczka.scrollToOption", OptionId(i));
+    }
+
+    private Task ChooseAsync(Point p)
+    {
+        query = "";
+        Reset();
+        closed = true;
+        return Selected.InvokeAsync(p);
+    }
+
+    private void Reset()
+    {
+        pending?.Cancel();
+        pending?.Dispose();
+        pending = null;
+        (points, active, status) = ([], -1, new(Key.SearchHint));
+    }
+
+    protected override void OnDispose() => Reset();
+}

@@ -1,0 +1,16 @@
+@page "/points"
+@inherits LocalizedComponent
+@inject NavigationManager Nav
+@* The city lives in the URL (?city=Warszawa), so the page can be reloaded or shared. *@
+<PageTitle>@T(Key.TitlePoints) – Paczka</PageTitle>
+<h1 class="h3 mb-1">@T(Key.PointsHeading)</h1>
+<p class="text-muted">@T(Key.PointsIntro)</p>
+<PointsBrowser City="@(City?.Trim() ?? "")" CityChanged="Show" Selected="Select" />
+
+@code {
+    [SupplyParameterFromQuery] public string? City { get; set; }
+
+    private void Show(string city) => Nav.NavigateTo($"points?city={Uri.EscapeDataString(city)}");
+
+    private void Select(Point p) => Nav.NavigateTo($"?code={Uri.EscapeDataString(p.PointCode)}");
+}

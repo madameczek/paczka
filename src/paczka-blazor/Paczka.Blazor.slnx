@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Paczka.Blazor.Tests/Paczka.Blazor.Tests.csproj" />
+  </Folder>
+  <Project Path="../paczka/Paczka.Contracts/Paczka.Contracts.csproj" />
+  <Project Path="Paczka.Blazor/Paczka.Blazor.csproj" />
+  <Project Path="Paczka.Blazor.TextGenerator/Paczka.Blazor.TextGenerator.csproj" />
+</Solution>

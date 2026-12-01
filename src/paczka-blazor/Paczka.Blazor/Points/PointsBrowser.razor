@@ -1,0 +1,177 @@
+@inherits LocalizedComponent
+@inject ParcelApi Api
+@* Points of a city: city field → map + list, linked both ways. Used by the points page and by the form's pop-up. *@
+@if (citiesError)
+{
+    <div class="alert alert-warning" role="alert">@T(Key.PointsCitiesError)</div>
+}
+else
+{
+    <form class="row g-2 align-items-end mb-3" @onsubmit="ShowAsync" @onsubmit:preventDefault="true">
+        <div class="col-sm-8 col-md-6 col-lg-4">
+            <label for="city" class="form-label">
+                @T(Key.PointsCity)
+                @if (cities is not null)
+                {
+                    <span class="text-muted small">(@cities.Count)</span>
+                }
+            </label>
+            <input id="city" name="city" class="form-control" list="cities" autocomplete="off" required
+                   placeholder="@T(Key.PointsCityPlaceholder)" @bind="typedCity" @bind:event="oninput" />
+            <datalist id="cities">
+                @foreach (var c in cities ?? [])
+                {
+                    <option @key="c" value="@c"></option>
+                }
+            </datalist>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">@T(Key.PointsShow)</button>
+        </div>
+    </form>
+}
+
+@if (City.Length > 0)
+{
+    @if (pointsError)
+    {
+        <div class="alert alert-warning" role="alert">@T(Key.PointsError)</div>
+    }
+    else if (points is null)
+    {
+        <p class="text-muted" role="status">@T(Key.PointsLoading)</p>
+    }
+    else if (points.Count == 0)
+    {
+        <div class="alert alert-info">@T(Key.PointsNone, ("city", City))</div>
+    }
+    else
+    {
+        var shown = Filtered(points);
+        <h2 class="h5">@T(Key.PointsCount, ("city", City), ("count", points.Count))</h2>
+        <PointsMap @ref="map" Points="points" Selected="Selected" Focused="code => activeCode = code" ViewChanged="b => bounds = b" />
+        <div class="row g-2 mb-2 align-items-center">
+            <div class="col-sm-8 col-md-6 col-lg-4">
+                <label for="filter" class="visually-hidden">@T(Key.PointsFilter)</label>
+                <input id="filter" type="search" class="form-control" placeholder="@T(Key.PointsFilterPlaceholder)" @bind="filter" @bind:event="oninput" />
+            </div>
+            <div class="col-auto">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="follow-map" @bind="followMap" />
+                    <label class="form-check-label" for="follow-map">@T(Key.PointsOnlyVisible)</label>
+                </div>
+            </div>
+            <div class="col-auto small text-muted" aria-live="polite" data-testid="list-count">@T(Key.PointsVisible, ("shown", shown.Count), ("count", points.Count))</div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@T(Key.PointsCode)</th>
+                        <th scope="col">@T(Key.PointsAddress)</th>
+                        <th scope="col" class="d-none d-lg-table-cell">@T(Key.PointsHours)</th>
+                        <th scope="col"><span class="visually-hidden">@T(Key.PointsChoose)</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in shown)
+                    {
+                        var onMap = p.Latitude is not null && p.Longitude is not null;
+                        <tr @key="p.PointCode" class="@(p.PointCode == activeCode ? "table-active" : "") @(onMap ? "point-row" : "")"
+                            @onclick="() => ShowOnMapAsync(p)">
+                            <td>
+                                @if (onMap)
+                                {
+                                    <button type="button" class="btn btn-link p-0 font-monospace text-nowrap" title="@T(Key.PointsShowOnMap)">@p.PointCode</button>
+                                }
+                                else
+                                {
+                                    <code>@p.PointCode</code>
+                                }
+                            </td>
+                            <td>@p.StreetName @p.BuildingNumber<br /><span class="text-muted small">@p.ZipCode @p.City@(p.CashOnDelivery ? $" · {T(Key.PointCod)}" : "")</span></td>
+                            <td class="d-none d-lg-table-cell small">@p.OpeningHours</td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary" aria-label="@T(Key.PointsChoosePoint, ("code", p.PointCode))"
+                                        @onclick="() => Selected.InvokeAsync(p)" @onclick:stopPropagation="true">@T(Key.PointsChoose)</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (shown.Count == 0)
+        {
+            <p class="text-muted">@T(Key.PointsNothingVisible)</p>
+        }
+    }
+}
+
+@code {
+    /// <summary>The city shown; empty = none yet.</summary>
+    [Parameter] public string City { get; set; } = "";
+    [Parameter] public EventCallback<string> CityChanged { get; set; }
+    [Parameter] public EventCallback<Point> Selected { get; set; }
+
+    private readonly CancellationTokenSource left = new();
+    private CancellationTokenSource? loading;
+    private PointsMap? map;
+    private IReadOnlyList<string>? cities;
+    private IReadOnlyList<Point>? points;
+    private bool citiesError, pointsError;
+    private bool followMap = true;
+    private string typedCity = "", filter = "";
+    private string? loadedCity, activeCode;
+    private MapBounds? bounds;   // after the user's last move; null = whole city
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { cities = await Api.CitiesAsync(left.Token); }
+        catch (OperationCanceledException) { }
+        catch (ApiException) { citiesError = true; }
+    }
+
+    /// <summary>A new city: its points are loaded, a slower previous call is cancelled.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (City == loadedCity) return;
+        loadedCity = typedCity = City;
+        (points, pointsError, bounds, activeCode) = (null, false, null, null);
+        loading?.Cancel();
+        if (City.Length == 0) return;
+        var ct = (loading = CancellationTokenSource.CreateLinkedTokenSource(left.Token)).Token;
+        try
+        {
+            var found = await Api.PointsAsync(City, ct);
+            if (!ct.IsCancellationRequested) points = found;
+        }
+        catch (OperationCanceledException) { }
+        catch (ApiException) { if (!ct.IsCancellationRequested) pointsError = true; }
+    }
+
+    private Task ShowAsync() => typedCity.Trim() is { Length: > 0 } city ? CityChanged.InvokeAsync(city) : Task.CompletedTask;
+
+    private async Task ShowOnMapAsync(Point p)
+    {
+        if (p.Latitude is null || p.Longitude is null) return;
+        activeCode = p.PointCode;
+        if (map is not null) await map.FocusAsync(p.PointCode);
+    }
+
+    /// <summary>The text filter, then (if on) only the points inside the visible map area.</summary>
+    private List<Point> Filtered(IReadOnlyList<Point> all)
+    {
+        var text = filter.Trim();
+        var area = followMap ? bounds : null;
+        return [.. all.Where(p =>
+            (text.Length == 0 || $"{p.PointCode} {p.StreetName} {p.BuildingNumber} {p.ZipCode}".Contains(text, StringComparison.OrdinalIgnoreCase))
+            && (area is null || area.Contains(p)))];
+    }
+
+    protected override void OnDispose()
+    {
+        left.Cancel();
+        loading?.Dispose();
+        left.Dispose();
+    }
+}

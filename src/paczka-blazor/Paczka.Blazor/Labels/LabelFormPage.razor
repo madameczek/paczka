@@ -1,0 +1,360 @@
+@page "/"
+@inherits LocalizedComponent
+@inject ParcelApi Api
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+@inject Microsoft.AspNetCore.Components.WebAssembly.Hosting.IWebAssemblyHostEnvironment Environment
+@* Step 1 = the form, step 2 = its summary (same page, so the typed data stays), step 3 = the label page.
+   The step is in the URL (?step=summary), so the browser's Back button goes from the summary to the form. *@
+<PageTitle>@T(Key.TitleForm) – Paczka</PageTitle>
+<h1 class="h3 mb-3">@T(Key.FormHeading)</h1>
+<Stepper Step="Step" />
+
+@if (formMessages.Count > 0)
+{
+    <div class="alert alert-danger" role="alert" data-testid="form-error" tabindex="-1">@string.Join(" ", formMessages.Select(I18n.T))</div>
+}
+
+@if (Summary is { } s)
+{
+    <h2 class="h4 mb-3" tabindex="-1" data-step-heading="2">@T(Key.StepSummary)</h2>
+    <LabelSummary Request="s.Request" Point="s.Point" />
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
+        <button type="button" class="btn btn-outline-secondary" disabled="@sending" @onclick="Back">@T(Key.FormBack)</button>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span class="fs-5">@T(Key.FormTotal): <strong data-testid="summary-total">@Money(Card.Price)</strong></span>
+            <button type="button" class="btn btn-primary" disabled="@sending" @onclick="SendAsync">@T(sending ? Key.FormSending : Key.FormSubmit)</button>
+        </div>
+    </div>
+}
+
+<CascadingValue Value="state" IsFixed="true">
+<form class="row g-4" novalidate hidden="@(Summary is not null)" @onsubmit="Next" @onsubmit:preventDefault="true">
+    <div class="col-lg-8">
+        <h2 class="visually-hidden" tabindex="-1" data-step-heading="1">@T(Key.StepDetails)</h2>
+
+        <section class="card mb-3" aria-labelledby="parcel-heading">
+            <div class="card-body">
+                <h3 class="h5 card-title" id="parcel-heading">@T(Key.FormParcel)</h3>
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6">@T(Key.FormSize)</legend>
+                    <div class="row g-2">
+                        @foreach (var c in SizeCards.All)
+                        {
+                            <div class="col-sm-4">
+                                <label class="size-card card h-100 p-3" for="@($"box-{c.Size}")">
+                                    <span class="d-flex align-items-center gap-2">
+                                        <input class="form-check-input mt-0" type="radio" name="boxSize" id="@($"box-{c.Size}")"
+                                               checked="@(Form.BoxSize == c.Size)" @onchange="() => Set(() => Form.BoxSize = c.Size)" />
+                                        <span class="fs-4 fw-semibold">@c.Size</span>
+                                        <span class="ms-auto fw-semibold text-nowrap">@Money(c.Price)</span>
+                                    </span>
+                                    <span class="small mt-2">@c.Dimensions</span>
+                                    <span class="small">@T(Key.FormMaxWeight, ("weight", c.MaxWeight))</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </fieldset>
+                <div class="row g-3">
+                    <TextField Path="packValue" Label="@T(Key.FormPackValue)" @bind-Value="Form.PackValue" Col="col-md-4" InputMode="decimal" Required="true" />
+                    <TextField Path="orderReference" Label="@T(Key.FormOrderReference)" @bind-Value="Form.OrderReference" Col="col-md-8" />
+                    <TextField Path="cashOnDeliveryAmount" Label="@T(Key.FormCod)" @bind-Value="Form.CashOnDeliveryAmount" Col="col-md-4" InputMode="decimal" />
+                    <TextField Path="transferDescription" Label="@T(Key.FormTransferDescription)" @bind-Value="Form.TransferDescription" Col="col-md-8" />
+                </div>
+                <div class="form-text">@T(Key.FormAmountHint)</div>
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" id="insurance" @bind="Form.Insurance" @bind:after="() => state.Changed()" />
+                    <label class="form-check-label" for="insurance">@T(Key.FormInsurance)</label>
+                </div>
+            </div>
+        </section>
+
+        <section class="card mb-3" aria-labelledby="recipient-heading">
+            <div class="card-body">
+                <h3 class="h5 card-title" id="recipient-heading">@T(Key.FormRecipient)</h3>
+                @if (Form.Point is { } p)
+                {
+                    <div class="border rounded p-2 mb-3 bg-light" data-testid="selected-point">
+                        <code>@p.PointCode</code>
+                        <div>@p.StreetName @p.BuildingNumber, @p.ZipCode @p.City</div>
+                        @if (p.OpeningHours is { } hours)
+                        {
+                            <div class="small text-muted">@hours</div>
+                        }
+                        <div class="small" data-testid="point-cod">@T(p.CashOnDelivery ? Key.PointCodYes : Key.PointCodNo)</div>
+                    </div>
+                }
+                @if (linkError is not null)
+                {
+                    <div class="alert alert-warning py-2" role="alert">@T(linkError)</div>
+                }
+                <label class="form-label" for="pointCode">@T(Form.Point is null ? Key.FormPoint : Key.FormChangePoint)<span aria-hidden="true"> *</span></label>
+                <div class="row g-2 mb-3">
+                    <div class="col-md">
+                        <PointSearch InputId="pointCode" Error="@Error("pointCode")" Selected="ChoosePoint" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-outline-primary" @onclick="() => mapOpen = true">@T(Key.FormChooseOnMap)</button>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <TextField Path="recipient.firstName" Label="@T(Key.FormFirstName)" @bind-Value="Form.Recipient.FirstName" Col="col-md-4" />
+                    <TextField Path="recipient.lastName" Label="@T(Key.FormLastName)" @bind-Value="Form.Recipient.LastName" Col="col-md-4" />
+                    <TextField Path="recipient.companyName" Label="@T(Key.FormCompanyName)" @bind-Value="Form.Recipient.CompanyName" Col="col-md-4" />
+                    <TextField Path="recipient.email" Label="@T(Key.FormEmail)" @bind-Value="Form.Recipient.Email" Type="email" />
+                    <TextField Path="recipient.phoneNumber" Label="@T(Key.FormPhone)" @bind-Value="Form.Recipient.PhoneNumber" Type="tel" Required="true" />
+                </div>
+                <details class="mt-3">
+                    <summary>@T(Key.FormRecipientAddress)</summary>
+                    <p class="small text-muted mt-2">@T(Key.FormRecipientHint)</p>
+                    <div class="row g-3">
+                        <TextField Path="recipient.streetName" Label="@T(Key.FormStreet)" @bind-Value="Form.Recipient.StreetName" />
+                        <TextField Path="recipient.buildingNumber" Label="@T(Key.FormBuilding)" @bind-Value="Form.Recipient.BuildingNumber" Col="col-6 col-md-3" />
+                        <TextField Path="recipient.flatNumber" Label="@T(Key.FormFlat)" @bind-Value="Form.Recipient.FlatNumber" Col="col-6 col-md-3" />
+                        <TextField Path="recipient.postCode" Label="@T(Key.FormPostCode)" @bind-Value="Form.Recipient.PostCode" Col="col-md-3" />
+                        <TextField Path="recipient.city" Label="@T(Key.FormCity)" @bind-Value="Form.Recipient.City" />
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <section class="card mb-3" aria-labelledby="sender-heading">
+            <div class="card-body">
+                <h3 class="h5 card-title" id="sender-heading">@T(Key.FormSender)</h3>
+                <div class="row g-3">
+                    <TextField Path="sender.firstName" Label="@T(Key.FormFirstName)" @bind-Value="Form.Sender.FirstName" Col="col-md-4" />
+                    <TextField Path="sender.lastName" Label="@T(Key.FormLastName)" @bind-Value="Form.Sender.LastName" Col="col-md-4" />
+                    <TextField Path="sender.companyName" Label="@T(Key.FormCompanyName)" @bind-Value="Form.Sender.CompanyName" Col="col-md-4" />
+                    <TextField Path="sender.email" Label="@T(Key.FormEmail)" @bind-Value="Form.Sender.Email" Type="email" Required="true" />
+                    <TextField Path="sender.phoneNumber" Label="@T(Key.FormPhone)" @bind-Value="Form.Sender.PhoneNumber" Type="tel" Required="true" />
+                    <TextField Path="sender.streetName" Label="@T(Key.FormStreet)" @bind-Value="Form.Sender.StreetName" Required="true" />
+                    <TextField Path="sender.buildingNumber" Label="@T(Key.FormBuilding)" @bind-Value="Form.Sender.BuildingNumber" Col="col-6 col-md-3" Required="true" />
+                    <TextField Path="sender.flatNumber" Label="@T(Key.FormFlat)" @bind-Value="Form.Sender.FlatNumber" Col="col-6 col-md-3" />
+                    <TextField Path="sender.postCode" Label="@T(Key.FormPostCode)" @bind-Value="Form.Sender.PostCode" Col="col-md-3" Required="true" />
+                    <TextField Path="sender.city" Label="@T(Key.FormCity)" @bind-Value="Form.Sender.City" Required="true" />
+                </div>
+            </div>
+        </section>
+
+        <section class="card mb-3" aria-labelledby="consents-heading">
+            <div class="card-body">
+                <h3 class="h5 card-title" id="consents-heading">@T(Key.FormConsents)</h3>
+                @foreach (var c in Consents)
+                {
+                    var message = Error(c.Path);
+                    <div class="form-check mb-2">
+                        <input class="form-check-input @(message is null ? "" : "is-invalid")" type="checkbox" id="@c.Path" aria-required="true"
+                               aria-invalid="@(message is null ? "false" : "true")" aria-describedby="@(message is null ? null : $"{c.Path}-error")"
+                               checked="@c.Get(Form)" @onchange="e => Set(() => c.Set(Form, e.Value is true))" @onblur="() => state.Touch(c.Path)" />
+                        <label class="form-check-label" for="@c.Path">@T(c.Text)<span aria-hidden="true"> *</span></label>
+                        @if (message is not null)
+                        {
+                            <div class="invalid-feedback d-block" id="@($"{c.Path}-error")">@message</div>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <aside class="card summary-panel" aria-labelledby="panel-heading">
+            <div class="card-body">
+                <h2 class="h5 card-title" id="panel-heading">@T(Key.FormYourParcel)</h2>
+                <dl class="mb-3">
+                    <dt>@T(Key.FormSize)</dt>
+                    <dd>@Card.Size – @Card.Dimensions</dd>
+                    <dt>@T(Key.FormPoint)</dt>
+                    <dd>@(Form.Point is { } chosen ? $"{chosen.StreetName} {chosen.BuildingNumber}, {chosen.City}" : T(Key.FormNoPoint))</dd>
+                </dl>
+                <div class="d-flex justify-content-between fs-5 border-top pt-2 mb-3">
+                    <span>@T(Key.FormTotal)</span><strong data-testid="total">@Money(Card.Price)</strong>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">@T(Key.FormNext)</button>
+                @if (Environment.Environment == "Development")
+                {
+                    <button type="button" class="btn btn-outline-secondary w-100 mt-2" @onclick="FillTestData">@T(Key.FormTestData)</button>
+                }
+            </div>
+        </aside>
+    </div>
+</form>
+</CascadingValue>
+
+@* outside the form: the pop-up has a form of its own, and HTML forms cannot be nested *@
+@if (mapOpen)
+{
+    <PointsDialog Selected="ChoosePoint" Closed="() => mapOpen = false" />
+}
+
+@code {
+    /// <summary>The checked data of step 1, shown in step 2 and sent from there.</summary>
+    private sealed record Confirmed(LabelRequest Request, Point Point);
+
+    private sealed record Consent(string Path, string Text, Func<LabelForm, bool> Get, Action<LabelForm, bool> Set);
+
+    private static readonly Consent[] Consents =
+    [
+        new("terms", Key.FormTerms, f => f.Terms, (f, v) => f.Terms = v),
+        new("privacy", Key.FormPrivacy, f => f.Privacy, (f, v) => f.Privacy = v),
+    ];
+
+    [SupplyParameterFromQuery(Name = "step")] public string? UrlStep { get; set; }
+    [SupplyParameterFromQuery] public string? Code { get; set; }
+
+    private readonly LabelFormState state = new();
+    private readonly List<Message> formMessages = [];
+    private readonly CancellationTokenSource left = new();
+    private Confirmed? confirmed;
+    private string? linkError;
+    private bool mapOpen, sending, focusError;
+    private int shownStep = 1;
+    /// <summary>A retry of the same data reuses the idempotency key, changed data gets a new one.</summary>
+    private (LabelRequest Request, Guid Key)? lastSent;
+
+    private LabelForm Form => state.Form;
+    private SizeCard Card => SizeCards.For(Form.BoxSize);
+
+    /// <summary>Non-null = step 2. After a reload or a change nothing is confirmed, so it is step 1 whatever the URL says.</summary>
+    private Confirmed? Summary => UrlStep == "summary" ? confirmed : null;
+    private int Step => Summary is null ? 1 : 2;
+
+    private string? Error(string path) => state.Error(path) is { } m ? I18n.T(m) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        state.Updated += StateHasChanged;
+        state.Edited += () => confirmed = null;
+        if (Code?.Trim() is not { Length: > 0 } code) return;
+        try
+        {
+            var point = await Api.PointAsync(code, left.Token);
+            if (Form.Point is null) ChoosePoint(point);   // a point chosen by hand while the call ran wins
+        }
+        catch (OperationCanceledException) { }
+        catch (ApiException e) { linkError = e.Status == 404 ? Key.FormUnknownPoint : Key.FormPointUnavailable; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var moved = Step != shownStep;
+        shownStep = Step;
+        if (focusError)
+        {
+            focusError = false;
+            await Js.InvokeVoidAsync("paczka.focusFirstError");
+        }
+        else if (moved)
+        {
+            await Js.InvokeVoidAsync("paczka.focusStep", Step);   // keyboard and screen-reader users start at the heading
+        }
+    }
+
+    private void Set(Action change)
+    {
+        change();
+        state.Changed();
+    }
+
+    private void ChoosePoint(Point point)
+    {
+        linkError = null;
+        Form.Point = point;
+        state.Changed("pointCode");
+    }
+
+    /// <summary>Step 1 → 2, when everything is filled in correctly.</summary>
+    private void Next()
+    {
+        formMessages.Clear();
+        if (!state.IsValid || Form.Point is not { } point)
+        {
+            state.ShowAll();
+            focusError = true;
+            return;
+        }
+        confirmed = new(Form.ToRequest(), point);
+        Nav.NavigateTo("?step=summary");
+    }
+
+    /// <summary>Step 2 → 1; nothing typed is lost.</summary>
+    private void Back()
+    {
+        formMessages.Clear();
+        Nav.NavigateTo("");
+    }
+
+    /// <summary>Step 2 → 3: creates the parcel.</summary>
+    private async Task SendAsync()
+    {
+        if (Summary?.Request is not { } request || sending) return;
+        formMessages.Clear();
+        state.ClearServerErrors();
+        sending = true;   // the button is disabled, so a double click cannot create two parcels
+        try
+        {
+            if (lastSent?.Request != request) lastSent = (request, Guid.NewGuid());
+            var label = await Api.CreateLabelAsync(request, lastSent!.Value.Key, left.Token);
+            // the token goes after '#': browsers never send that part to a server; the label travels in the history state
+            // (kept on reload); Replace: Back from the label opens an empty form, not the summary of a parcel already sent
+            Nav.NavigateTo($"labels/{label.ParcelNumber}#{label.Token}", new NavigationOptions
+            {
+                ReplaceHistoryEntry = true,
+                HistoryEntryState = LabelState.Write(label),
+            });
+        }
+        catch (OperationCanceledException) { }
+        catch (ApiException e)
+        {
+            sending = false;
+            Show(ApiErrors.From(e));
+        }
+    }
+
+    private void Show(IReadOnlyList<FieldError> errors)
+    {
+        var fieldErrors = false;
+        foreach (var (field, message) in errors)
+        {
+            // only single fields show their own message; anything else ("sender", unknown keys) goes to the top
+            if (field is not null && LabelForm.Paths.Contains(field))
+            {
+                fieldErrors = true;
+                if (field == "pointCode")
+                {
+                    Form.Point = null;
+                    state.Changed();
+                }
+                state.SetServerError(field, message);
+            }
+            else if (!formMessages.Contains(message))
+            {
+                formMessages.Add(message);
+            }
+        }
+        if (fieldErrors)
+        {
+            confirmed = null;   // the wrong fields are in step 1
+            Nav.NavigateTo("", replace: true);
+        }
+        focusError = true;
+    }
+
+    /// <summary>Development only: made-up data (no real person); the point is chosen by hand.</summary>
+    private void FillTestData()
+    {
+        var (s, r) = (Form.Sender, Form.Recipient);
+        (s.FirstName, s.LastName, s.CompanyName, s.Email, s.PhoneNumber) = ("Anna", "Nadawcza", "Test Sp. z o.o.", "nadawca.test@example.com", "500600701");
+        (s.StreetName, s.BuildingNumber, s.PostCode, s.City) = ("Marszałkowska", "1", "00-624", "Warszawa");
+        (r.FirstName, r.LastName, r.Email, r.PhoneNumber) = ("Jan", "Testowy", "odbiorca.test@example.com", "500600700");
+        (Form.PackValue, Form.OrderReference, Form.Terms, Form.Privacy) = ("100", "TEST-BLAZOR", true, true);
+        state.Changed();
+    }
+
+    protected override void OnDispose()
+    {
+        left.Cancel();
+        left.Dispose();
+    }
+}

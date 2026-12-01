@@ -1,0 +1,88 @@
+@inherits LocalizedComponent
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+<div @ref="element" class="rounded border map mb-3" role="region" aria-label="@T(Key.MapLabel)"></div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Point> Points { get; set; } = [];
+    /// <summary>"Choose" in a popup.</summary>
+    [Parameter] public EventCallback<Point> Selected { get; set; }
+    /// <summary>A popup opened: the list marks its row.</summary>
+    [Parameter] public EventCallback<string> Focused { get; set; }
+    /// <summary>The user moved the map (moves made by code are not reported).</summary>
+    [Parameter] public EventCallback<MapBounds> ViewChanged { get; set; }
+
+    private ElementReference element;
+    private DotNetObjectReference<PointsMap>? self;
+    private IJSObjectReference? module, map;
+    private IReadOnlyList<Point>? drawn;
+    private string? translated;
+    private bool disposed;
+
+    // after every render: Leaflet needs a real element, and gets only what has changed
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            self = DotNetObjectReference.Create(this);
+            translated = I18n.Lang;
+            module = await Js.InvokeAsync<IJSObjectReference>("import", "./points-map.js");
+            if (disposed) return;
+            var created = await module.InvokeAsync<IJSObjectReference>("create", element, self, MapTexts());
+            if (disposed)   // the page was left while Leaflet loaded
+            {
+                await created.InvokeVoidAsync("dispose");
+                await created.DisposeAsync();
+                return;
+            }
+            map = created;
+        }
+        if (map is null) return;
+        if (translated != I18n.Lang)
+        {
+            translated = I18n.Lang;
+            await map.InvokeVoidAsync("translate", MapTexts());
+        }
+        if (!ReferenceEquals(drawn, Points))
+        {
+            drawn = Points;
+            await map.InvokeVoidAsync("draw", Points);
+        }
+    }
+
+    /// <summary>Zooms to the point and opens its popup.</summary>
+    public async Task FocusAsync(string code)
+    {
+        if (map is not null) await map.InvokeVoidAsync("focus", code);
+    }
+
+    [JSInvokable] public Task OnSelected(string code) => Selected.InvokeAsync(Points.First(p => p.PointCode == code));
+
+    [JSInvokable] public Task OnFocused(string code) => Focused.InvokeAsync(code);
+
+    [JSInvokable] public Task OnViewChanged(double south, double west, double north, double east) =>
+        ViewChanged.InvokeAsync(new(south, west, north, east));
+
+    private Dictionary<string, string> MapTexts() => new()
+    {
+        ["zoomIn"] = T(Key.MapZoomIn),
+        ["zoomOut"] = T(Key.MapZoomOut),
+        ["hours"] = T(Key.MapHours),
+        ["codYes"] = T(Key.PointCodYes),
+        ["codNo"] = T(Key.PointCodNo),
+        ["choose"] = T(Key.PointsChoose),
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        Dispose();   // the language event
+        if (map is not null)
+        {
+            await map.InvokeVoidAsync("dispose");
+            await map.DisposeAsync();
+        }
+        if (module is not null) await module.DisposeAsync();
+        self?.Dispose();
+    }
+}

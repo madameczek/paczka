@@ -1,0 +1,13 @@
+# Used by BuildKit for deploy/blazor.Dockerfile (same name + .dockerignore; context = repo root).
+# Allow-list: everything is left out except the app's sources.
+*
+!src/paczka/Directory.Build.props
+!src/paczka/Directory.Packages.props
+!src/paczka/Paczka.Contracts/
+!src/paczka-angular/src/app/core/i18n/
+!src/paczka-blazor/
+**/bin/
+**/obj/
+**/*.user
+**/.claude/
+**/CLAUDE.md

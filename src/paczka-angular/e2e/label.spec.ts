@@ -58,6 +58,26 @@ test.describe('Nadaj paczkę', () => {
     await expect(page.locator('#sender\\.email')).toHaveValue('nadawca.test@example.com');
   });
 
+  test('a 422 about a text field is shown on it and gone once the field changes (API answer faked)', async ({ page }) => {
+    await page.route('**/api/v1/labels', (route) =>
+      route.fulfill({
+        status: 422,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ status: 422, code: 'SENDER_EMAIL_REQUIRED' }),
+      }),
+    );
+    await openSummary(page, pointCode);
+    await page.getByRole('button', { name: 'Wyślij i utwórz etykietę' }).click();
+
+    const email = page.locator('#sender\\.email');
+    const error = page.locator('[id="sender.email-error"]');
+    await expect(email).toBeFocused();
+    await expect(error).toHaveText('Wymagany e-mail nadawcy.');
+
+    await email.fill('inny@example.com');
+    await expect(error).toHaveCount(0);
+  });
+
   test('the browser\'s Back goes from the summary to the form with everything still typed @mobile', async ({ page }) => {
     await openSummary(page, pointCode);
     await page.goBack();

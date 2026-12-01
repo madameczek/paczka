@@ -1,0 +1,14 @@
+@inherits LocalizedComponent
+@* "1. Details – 2. Summary – 3. Confirmation": shows where the user is; the pages do the moving. *@
+<ol class="stepper list-unstyled d-flex gap-2 mb-4" aria-label="@T(Key.StepLabel)">
+    @for (var i = 1; i <= Steps.Length; i++)
+    {
+        <li class="flex-fill @(i < Step ? "done" : "") @(i == Step ? "current" : "")" aria-current="@(i == Step ? "step" : null)">@($"{i}. {T(Steps[i - 1])}")</li>
+    }
+</ol>
+
+@code {
+    private static readonly string[] Steps = [Key.StepDetails, Key.StepSummary, Key.StepConfirmation];
+
+    [Parameter, EditorRequired] public int Step { get; set; }
+}

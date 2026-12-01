@@ -16,7 +16,8 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]],
   outputDir: 'e2e-results',
   use: {
-    baseURL: 'http://localhost:4200',
+    // the same tests run against the Blazor app: E2E_BASE_URL = its address (started beforehand)
+    baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4200',
     locale: 'pl-PL',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -34,11 +35,11 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 180_000,
     },
-    {
+    ...(process.env['E2E_BASE_URL'] ? [] : [{
       command: 'npx ng serve --port 4200',
       url: 'http://localhost:4200',
       reuseExistingServer: true,
       timeout: 180_000,
-    },
+    }]),
   ],
 });

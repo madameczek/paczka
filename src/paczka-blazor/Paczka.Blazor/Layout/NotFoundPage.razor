@@ -1,0 +1,7 @@
+@page "/not-found"
+@inject NavigationManager Nav
+
+@code {
+    /// <summary>An unknown address opens the form, as in the Angular app.</summary>
+    protected override void OnInitialized() => Nav.NavigateTo("", replace: true);
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Paczka</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <meta name="theme-color" content="#f26522">
+  <link rel="stylesheet" href="lib/bootstrap.min.css">
+  <link rel="stylesheet" href="lib/leaflet.css">
+  <link rel="stylesheet" href="lib/MarkerCluster.css">
+  <link rel="stylesheet" href="lib/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="preload" id="webassembly">
+  <script type="importmap"></script>
+</head>
+<body>
+  <!-- shown while the .NET runtime is downloaded -->
+  <div id="app">
+    <main class="loading-page">
+      <h1 class="h3">Paczka</h1>
+      <div class="loading-bar"></div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+  <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+</html>
