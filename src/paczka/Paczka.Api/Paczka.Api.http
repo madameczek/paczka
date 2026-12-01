@@ -1,4 +1,4 @@
-# REST API (arch §3.4, D26). Run: dotnet run --project Paczka.Api  → http://localhost:5080 (docs: /scalar)
+# REST API. Run: dotnet run --project Paczka.Api  → http://localhost:5080 (docs: /scalar)
 @baseUrl = http://localhost:5080/api/v1
 
 ### Points of one city (case-insensitive, Polish rules)

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { Page, expect, test } from '@playwright/test';
 import { CITY, anyPoint, openSummary } from './test-points';
 
-// Angular's rules (CLAUDE.md): pass all AXE checks, WCAG AA. Run on every page, on desktop and phone size.
+// Pass all AXE checks, WCAG AA. Run on every page, on desktop and phone size.
 const pages = [
   { name: 'points', url: () => `/points?city=${encodeURIComponent(CITY)}`, ready: (page: Page) => page.getByTestId('list-count') },
   { name: 'form', url: (code: string) => `/?code=${code}`, ready: (page: Page) => page.getByTestId('selected-point') },

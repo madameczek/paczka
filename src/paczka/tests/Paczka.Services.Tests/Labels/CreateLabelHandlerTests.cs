@@ -5,7 +5,7 @@ using Paczka.Tests.Common;
 
 namespace Paczka.Services.Tests.Labels;
 
-/// <summary>The command against the error-case table (D29): input → code and message.</summary>
+/// <summary>The command against the error-case table: input → code and message.</summary>
 public sealed class CreateLabelHandlerTests
 {
     private readonly IParcelStore _store = Substitute.For<IParcelStore>();

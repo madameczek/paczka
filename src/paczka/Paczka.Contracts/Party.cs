@@ -4,7 +4,7 @@ using System.Text;
 namespace Paczka.Contracts;
 
 /// <summary>
-/// Sender or recipient – same fields (arch §1.1); the two types differ only in which fields are required.
+/// Sender or recipient – same fields; the two types differ only in which fields are required.
 /// All rules are field-level attributes, so Minimal API validation reports <b>all</b> errors at once.
 /// </summary>
 public interface IParty
@@ -38,7 +38,7 @@ public sealed record RecipientParty : IParty
     [StringLength(100, ErrorMessage = ValidationMessages.TooLong)]
     public string? CompanyName { get; init; }
 
-    /// <summary>Format checked by us; the API does not check it (V2).</summary>
+    /// <summary>Format checked by us; the API does not check it.</summary>
     [StringLength(254, ErrorMessage = ValidationMessages.TooLong), EmailAddress(ErrorMessage = ValidationMessages.Email)]
     public string? Email { get; init; }
 
@@ -93,7 +93,7 @@ public sealed record SenderParty : IParty
     [Required(ErrorMessage = ValidationMessages.Required), StringLength(50, ErrorMessage = ValidationMessages.TooLong)]
     public string? City { get; init; }
 
-    /// <summary>Format checked by us; the API checks only the recipient's (V2a).</summary>
+    /// <summary>Format checked by us; the API checks only the recipient's.</summary>
     [Required(ErrorMessage = ValidationMessages.Required), RegularExpression(ValidationPatterns.PostCode, ErrorMessage = ValidationPatterns.PostCodeMessage)]
     public string? PostCode { get; init; }
 
@@ -102,7 +102,7 @@ public sealed record SenderParty : IParty
 
 /// <summary>
 /// Personal data stays out of <c>ToString()</c> – a logged or asserted request never leaks names, e-mails or
-/// phones (D24). Only the town is shown.
+/// phones. Only the town is shown.
 /// </summary>
 internal static class PartyText
 {
@@ -115,7 +115,7 @@ internal static class PartyText
 
 /// <summary>
 /// Validation messages of the DTO attributes. Always set explicitly: ASP.NET Core localizes only explicit
-/// messages. The English text is also the resource key of the translations (D28).
+/// messages. The front-end maps the English texts to its translations.
 /// Placeholders: <c>{0}</c> = field name, <c>{1}</c> = limit.
 /// </summary>
 public static class ValidationMessages

@@ -14,7 +14,7 @@ using Paczka.Tests.Common;
 
 namespace Paczka.Api.Tests;
 
-/// <summary>The REST API in memory with fake stores – no DB (D22, D29).</summary>
+/// <summary>The REST API in memory with fake stores – no DB.</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public IPointsStore Points { get; } = Substitute.For<IPointsStore>();

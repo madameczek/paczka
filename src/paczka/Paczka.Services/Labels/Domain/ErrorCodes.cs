@@ -1,6 +1,6 @@
 namespace Paczka.Services.Labels.Domain;
 
-/// <summary>Business error codes with their messages, used by the validator and the tests (D20, D25).</summary>
+/// <summary>Business error codes with their messages, used by the validator and the tests.</summary>
 public static class ErrorCodes
 {
     public const string RecipientPhoneRequired = "RECIPIENT_PHONE_REQUIRED";

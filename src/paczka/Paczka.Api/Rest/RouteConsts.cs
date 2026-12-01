@@ -1,6 +1,6 @@
 namespace Paczka.Api.Rest;
 
-/// <summary>REST routes in one place (D26). <c>/api/v1</c>: REST can evolve without breaking clients.</summary>
+/// <summary>REST routes in one place. <c>/api/v1</c>: REST can evolve without breaking clients.</summary>
 internal static class RouteConsts
 {
     public const string Base = "/api/v1";
@@ -12,7 +12,7 @@ internal static class RouteConsts
     public const string LabelByNumber = "labels/{parcelNumber}";
 }
 
-/// <summary>One endpoint group; implementations are found by scanning (src/paczka/CLAUDE.md).</summary>
+/// <summary>One endpoint group; implementations are found by scanning.</summary>
 internal interface IApiEndpoint
 {
     void Map(IEndpointRouteBuilder api);

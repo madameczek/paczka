@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end tests of the Angular app in a real browser (plan step 6b).
+ * End-to-end tests of the Angular app in a real browser.
  * Run: `npm run e2e` (in this folder). Playwright starts the REST API and `ng serve` itself,
  * or reuses them when they already run. The API needs the dev database (user-secrets ConnectionStrings:Paczka).
  * Browser: Playwright's own Chromium (`npx playwright install chromium` once) – the build this Playwright version

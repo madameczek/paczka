@@ -11,10 +11,10 @@ using Paczka.Services.Shared.Infrastructure;
 
 namespace Paczka.Services;
 
-/// <summary>Module registration (src/paczka/CLAUDE.md: Add[Module]Module).</summary>
+/// <summary>Module registration.</summary>
 public static class Modules
 {
-    /// <summary>All provider modules: points, labels.</summary>
+    /// <summary>All modules: points, labels.</summary>
     public static IServiceCollection AddParcelModules(this IServiceCollection services, IConfiguration configuration) =>
         services.AddPointsModule(configuration).AddLabelsModule(configuration);
 
@@ -46,9 +46,9 @@ public static class Modules
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.TryAddSingleton<SqlConnectionFactory>();
-        // memory only (D23); Redis = config-only addition later. The points list is over the default limit of 1 MB
+        // memory only; Redis = config-only addition later. The points list is over the default limit of 1 MB
         services.AddHybridCache(o => o.MaximumPayloadBytes = 10 * 1024 * 1024);
-        // handlers are injected by their concrete type (no mediator, D22)
+        // handlers are injected by their concrete type (no mediator)
         foreach (var handler in typeof(Modules).Assembly.GetTypes()
                      .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IHandler).IsAssignableFrom(t)))
         {

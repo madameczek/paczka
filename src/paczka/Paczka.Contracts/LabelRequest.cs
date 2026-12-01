@@ -8,7 +8,7 @@ public enum BoxSize { S, M, L }
 /// <summary>
 /// Label request. Required fields and formats plus stricter checks
 /// (e-mail format, both postcodes, only S/M/L). Every rule is a field-level attribute, so all errors are
-/// reported at once. Server-side the API error codes come from FluentValidation (D25).
+/// reported at once. Server-side the API error codes come from FluentValidation.
 /// </summary>
 public sealed record LabelRequest
 {
@@ -27,7 +27,7 @@ public sealed record LabelRequest
     [Required(ErrorMessage = ValidationMessages.Required), EnumDataType(typeof(BoxSize), ErrorMessage = ValidationMessages.UnknownValue)]
     public BoxSize BoxSize { get; init; } = BoxSize.M;
 
-    /// <summary>Declared value in PLN; stored as whole PLN, rounded up (D24). Explicit [Required] with its own message.</summary>
+    /// <summary>Declared value in PLN; stored as whole PLN, rounded up. Explicit [Required] with its own message.</summary>
     [Required(ErrorMessage = ValidationMessages.Required)]
     [Range(typeof(decimal), "0", "999999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = ValidationMessages.OutOfRange)]
     public decimal PackValue { get; init; }

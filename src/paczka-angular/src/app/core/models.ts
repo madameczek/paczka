@@ -1,4 +1,4 @@
-// Shapes of the REST API (/api/v1, arch §3.4) – the C# DTOs in Paczka.Contracts, as camelCase JSON.
+// Shapes of the REST API (/api/v1) – the C# DTOs in Paczka.Contracts, as camelCase JSON.
 
 export type BoxSize = 'S' | 'M' | 'L';
 

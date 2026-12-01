@@ -5,7 +5,7 @@ using Microsoft.Data.SqlClient;
 namespace Paczka.Api.Middleware;
 
 /// <summary>
-/// Infrastructure failures → <c>ProblemDetails</c> without stack traces (D26): database unreachable → 503,
+/// Infrastructure failures → <c>ProblemDetails</c> without stack traces: database unreachable → 503,
 /// anything else → 500 (default handler). Business errors never get here – they are <c>Result</c> values.
 /// </summary>
 internal sealed partial class ApiExceptionHandler(IProblemDetailsService problemDetails, ILogger<ApiExceptionHandler> logger) : IExceptionHandler

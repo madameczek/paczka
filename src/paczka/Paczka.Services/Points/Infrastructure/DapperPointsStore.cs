@@ -6,7 +6,7 @@ using Paczka.Services.Shared.Infrastructure;
 
 namespace Paczka.Services.Points.Infrastructure;
 
-/// <summary><c>sp_GetPoints</c> (all points) with Dapper (D13a).</summary>
+/// <summary><c>sp_GetPoints</c> (all points) with Dapper.</summary>
 internal sealed class DapperPointsStore(SqlConnectionFactory connections) : IPointsStore
 {
     public async Task<IReadOnlyList<Point>> GetAllAsync(CancellationToken ct)

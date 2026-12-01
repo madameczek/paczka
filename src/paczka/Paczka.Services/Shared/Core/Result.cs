@@ -1,9 +1,9 @@
 namespace Paczka.Services.Shared.Core;
 
-/// <summary>A business error: <see cref="Code"/> is a business error code (e.g. <c>POINT_NOT_FOUND</c>, D20).</summary>
+/// <summary>A business error: <see cref="Code"/> is a business error code (e.g. <c>POINT_NOT_FOUND</c>).</summary>
 public sealed record Error(string Code, string Message);
 
-/// <summary>Outcome of a handler (D22): a value or a business error. Infrastructure failures throw.</summary>
+/// <summary>Outcome of a handler: a value or a business error. Infrastructure failures throw.</summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1000", Justification = "Result<T>.Success / Failure is the usual factory pattern of result types.")]
 public sealed class Result<T>
 {
@@ -28,5 +28,5 @@ public sealed class Result<T>
     public static Result<T> Failure(Error error) => new(default, error);
 }
 
-/// <summary>Marker for handlers – used only to register them by scanning (src/paczka/CLAUDE.md).</summary>
+/// <summary>Marker for handlers – used only to register them by scanning.</summary>
 public interface IHandler;

@@ -1,4 +1,4 @@
--- Creates the project database (arch §3.1, D13). Runs in master. Can be run more than once.
+-- Creates the project database. Runs in master. Can be run more than once.
 -- Collation Polish_100_CI_AS at database level: tables and procedures compare city names case-insensitively,
 -- accent-sensitively, with Polish rules ("BYDGOSZCZ" = "Bydgoszcz", "Lodz" <> "Łódź").
 -- tempdb keeps the SERVER collation (e.g. SQL_Latin1_General_CP1_CI_AS), so text columns of

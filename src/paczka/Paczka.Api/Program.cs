@@ -9,7 +9,7 @@ using Scalar.AspNetCore;
 using Serilog;
 
 // bootstrap logger (console) until the host is built: errors while starting are logged too, then the full logger
-// (console + Graylog, D31) replaces it. Log.CloseAndFlush sends what is left before the process ends.
+// (console + Graylog) replaces it. Log.CloseAndFlush sends what is left before the process ends.
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
@@ -21,8 +21,8 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    // logging: request lines only, never bodies – no personal data or PDFs in logs (D24);
-    // console always, Graylog when Graylog:Address is set (D31)
+    // logging: request lines only, never bodies – no personal data or PDFs in logs;
+    // console always, Graylog when Graylog:Address is set
     builder.Services.AddSerilog((services, log) => log
         .ReadFrom.Configuration(builder.Configuration)
         .ReadFrom.Services(services)
@@ -31,10 +31,10 @@ try
         // tests start many app instances in one process, in parallel; the static bootstrap logger can be frozen only once
         preserveStaticLogger: builder.Environment.IsEnvironment("Testing"));
 
-    // provider modules: points, labels (D22, D25); connection string from user-secrets / environment
+    // modules: points, labels; connection string from user-secrets / environment
     builder.Services.AddParcelModules(builder.Configuration);
 
-    // DataAnnotations on the DTOs, run before the endpoint → 400 ValidationProblem with all field errors (D26)
+    // DataAnnotations on the DTOs, run before the endpoint → 400 ValidationProblem with all field errors
     builder.Services.AddValidation();
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -53,11 +53,11 @@ try
         return Task.CompletedTask;
     }));
 
-    // CORS: one named policy on /api, origins from config – never AllowAnyOrigin (D26)
+    // CORS: one named policy on /api, origins from config – never AllowAnyOrigin
     var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
     builder.Services.AddCors(o => o.AddPolicy(Program.CorsPolicy, p => p.WithOrigins(origins).AllowAnyHeader().WithMethods("GET", "POST")));
 
-    // the points list is the main load (13 k points) – compress it (D23)
+    // the points list is the largest answer – compress it
     builder.Services.AddResponseCompression(o =>
     {
         o.EnableForHttps = true;
@@ -81,7 +81,7 @@ try
     if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
     {
         app.MapOpenApi();                 // /openapi/v1.json
-        // /scalar – documentation page (no Swashbuckle, D26), without the buttons that lead to Scalar's own services
+        // /scalar – documentation page (no Swashbuckle), without the buttons that lead to Scalar's own services
         app.MapScalarApiReference(o => o
             .DisableAgent()               // "Ask AI"
             .DisableMcp()                 // "Generate MCP"
@@ -90,7 +90,7 @@ try
             .DisableTelemetry());
     }
 
-    app.MapHealthChecks("/health");      // probes: the process answers, no DB check (D23)
+    app.MapHealthChecks("/health");      // probes: the process answers, no DB check
     app.MapApiEndpoints();
 
     app.Run();

@@ -2,7 +2,7 @@ using Paczka.Contracts;
 
 namespace Paczka.Services.Labels.Domain;
 
-/// <summary>What fits into a size and what it costs. The front-end shows the same values (label-form-page.ts).</summary>
+/// <summary>What fits into a size and what it costs. The front-end shows the same values (box-sizes.ts).</summary>
 public sealed record SizeCard(BoxSize Size, int HeightCm, int WidthCm, int LengthCm, int MaxWeightKg, int PriceGrosze);
 
 public static class SizeCards

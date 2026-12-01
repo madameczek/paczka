@@ -5,7 +5,7 @@ using Paczka.Services.Labels.Domain;
 namespace Paczka.Services.Labels.Core;
 
 /// <summary>
-/// Business rules (D25): <b>only the first error</b> is returned. Not checked here:
+/// Business rules: <b>only the first error</b> is returned. Not checked here:
 /// e-mail format, sender postcode format, recipient address. The stricter rules
 /// (DataAnnotations on the DTOs) run before this on REST / in the UI only.
 /// Order of the groups: point → recipient →

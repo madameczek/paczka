@@ -1,4 +1,4 @@
--- Stored procedures (arch §3.2, D13a, D14). Runs in the project database. CREATE OR ALTER – can be run more than once.
+-- Stored procedures. Runs in the project database. CREATE OR ALTER – can be run more than once.
 --   sp_GetPoints  – all points or the points of one city (REST, SQL tests)
 --   sp_SaveParcel – save a label request, return the parcel number (REST label calls)
 --   sp_GetParcel  – a saved parcel by its number
@@ -10,7 +10,7 @@ GO
 
 /* ------------------------------------------------------------------------------------------------------------
    sp_GetPoints – all points (@City NULL) or the points of one city (case-insensitive, Polish rules).
-   The services load all points once and cache them (D25); @City is used by the SQL tests and ad-hoc queries.
+   The services load all points once and cache them; @City is used by the SQL tests and ad-hoc queries.
    ------------------------------------------------------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_GetPoints
     @City NVARCHAR(100) = NULL

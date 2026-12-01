@@ -1,7 +1,6 @@
--- Tables Points, Parcels (arch §3.1, D13, D14). Runs in the project database.
+-- Tables Points, Parcels. Runs in the project database.
 -- Can be run more than once: each table is created only if it does not exist (no data is ever dropped).
--- Limit: a changed column or constraint is NOT applied to an existing table - that needs a migration
--- (FluentMigrator runner noted as optional, arch §3.2).
+-- Limit: a changed column or constraint is NOT applied to an existing table - that needs a migration script.
 SET NOCOUNT ON;
 -- required for the index on the computed column ParcelNumber - set here, not left to the client (plain sqlcmd has QUOTED_IDENTIFIER OFF)
 SET QUOTED_IDENTIFIER ON;

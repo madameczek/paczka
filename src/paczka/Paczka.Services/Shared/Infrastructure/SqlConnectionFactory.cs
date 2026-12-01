@@ -6,7 +6,7 @@ namespace Paczka.Services.Shared.Infrastructure;
 
 /// <summary>
 /// Connection string <c>ConnectionStrings:Paczka</c> from user-secrets / environment
-/// (<c>ConnectionStrings__Paczka</c>), never from appsettings (D16). Validated at start-up: a pod without it
+/// (<c>ConnectionStrings__Paczka</c>), never from appsettings. Validated at start-up: a pod without it
 /// fails to start instead of passing the process probe and failing every request.
 /// </summary>
 public sealed class DatabaseOptions

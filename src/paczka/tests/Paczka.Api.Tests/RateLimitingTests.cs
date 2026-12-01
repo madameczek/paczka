@@ -3,6 +3,10 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Paczka.Api.RateLimiting;
 
 namespace Paczka.Api.Tests;
 
@@ -97,9 +101,19 @@ public sealed class RateLimitingTests : IDisposable
         (await StatusAsync(client, "203.0.113.2")).Should().Be(HttpStatusCode.TooManyRequests);
     }
 
-    [Fact]
-    public void LimitOfZero_AppDoesNotStart() => // Program logs the options error and ends; the factory only sees a disposed host
-        FluentActions.Invoking(() => Client(0)).Should().Throw<Exception>();
+    [Theory]
+    [InlineData("PermitLimit", "0")]
+    [InlineData("WindowSeconds", "0")]
+    public void ValueOutOfRange_StartupCheckFails(string key, string value)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new KeyValuePair<string, string?>($"RateLimiting:{key}", value)]).Build();
+        using var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration).AddLabelRateLimiting().BuildServiceProvider();
+
+        // the check the host runs before it starts (ValidateOnStart)
+        services.GetRequiredService<IStartupValidator>().Invoking(v => v.Validate())
+            .Should().Throw<OptionsValidationException>().Which.Message.Should().Contain(key);
+    }
 
     public void Dispose() => _api.Dispose();
 }

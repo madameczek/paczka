@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 import { LabelRequest, LabelResponse, Point } from './models';
 
 /**
- * The one service for the REST API (src/paczka-angular/CLAUDE.md: one service per API).
+ * The one service for the REST API.
  * `@Service()` (Angular 22; older code writes `@Injectable({ providedIn: 'root' })`) = Angular creates one instance
  * for the whole app and hands it to anyone who asks for it with `inject(ParcelApi)` – no registration needed.
  */

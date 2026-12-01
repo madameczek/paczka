@@ -2,7 +2,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { parseAmount } from '../core/api-errors';
 import { Message } from '../core/i18n/i18n';
 
-// The same rules as the DTO attributes in Paczka.Contracts (arch §1.3) – caught in the browser before sending;
+// The same rules as the DTO attributes in Paczka.Contracts – caught in the browser before sending;
 // the server checks again and its 400 / 422 answers are shown on the same fields.
 
 export const POSTCODE = /^[0-9]{2}-[0-9]{3}$/;

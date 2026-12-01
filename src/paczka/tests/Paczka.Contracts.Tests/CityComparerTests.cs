@@ -2,7 +2,7 @@ using Paczka.Contracts;
 
 namespace Paczka.Contracts.Tests;
 
-/// <summary>Same behaviour as DB collation Polish_100_CI_AS (arch §1.3).</summary>
+/// <summary>Same behaviour as DB collation Polish_100_CI_AS.</summary>
 public sealed class CityComparerTests
 {
     [Theory]

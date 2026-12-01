@@ -9,7 +9,7 @@ using Paczka.Tests.Common;
 
 namespace Paczka.Api.Tests;
 
-/// <summary>Step 4 code review: the error-case table through REST, empty strings, CORS preflight.</summary>
+/// <summary>The error-case table through REST, empty strings, CORS preflight.</summary>
 public sealed class ReviewFixesTests : IDisposable
 {
     private readonly ApiFactory _api = new();
@@ -29,7 +29,7 @@ public sealed class ReviewFixesTests : IDisposable
     public static TheoryData<string> AllCases => [.. ErrorCases.Ids()];
 
     /// <summary>
-    /// D29: every error case through POST /labels. DTO rules → 400; accepted → success;
+    /// Every error case through POST /labels. DTO rules → 400; accepted → success;
     /// a business error → 422 with its code.
     /// </summary>
     [Theory]

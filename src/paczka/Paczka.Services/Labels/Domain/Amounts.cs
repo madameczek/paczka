@@ -1,7 +1,7 @@
 namespace Paczka.Services.Labels.Domain;
 
 /// <summary>
-/// Amount conversions to the units the API and the DB use (D24). The validator keeps values inside
+/// Amount conversions to the units the API and the DB use. The validator keeps values inside
 /// <see cref="MaxPackValuePln"/> / <see cref="MaxCodGrosze"/> before these run; outside them they throw
 /// (checked), never wrap around.
 /// </summary>

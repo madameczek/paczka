@@ -105,7 +105,7 @@ public sealed class PointsCatalogTests : IDisposable
     public async Task Catalog_RepeatedCalls_SameInstanceNotACopy()
     {
         // PointsData is [ImmutableObject(true)] – HybridCache must hand out the cached instance, not deserialize
-        // a copy of the whole list per request (arch §3.3)
+        // a copy of the whole list per request
         var catalog = Catalog;
 
         var first = await catalog.GetAsync(Ct);

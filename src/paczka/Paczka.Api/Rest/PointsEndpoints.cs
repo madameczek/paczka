@@ -4,7 +4,7 @@ using Paczka.Services.Points.Core;
 
 namespace Paczka.Api.Rest;
 
-/// <summary>Points, point search, one point, cities – read from the cached list (D25).</summary>
+/// <summary>Points, point search, one point, cities – read from the cached list.</summary>
 internal sealed class PointsEndpoints : IApiEndpoint
 {
     public void Map(IEndpointRouteBuilder api)

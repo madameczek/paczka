@@ -6,7 +6,7 @@ using Paczka.Contracts;
 
 namespace Paczka.Services.Points.Core;
 
-/// <summary>Reads all points – one method per stored procedure (D22): <c>sp_GetPoints</c> without a city.</summary>
+/// <summary>Reads all points – one method per stored procedure: <c>sp_GetPoints</c> without a city.</summary>
 public interface IPointsStore
 {
     Task<IReadOnlyList<Point>> GetAllAsync(CancellationToken ct);
@@ -51,7 +51,7 @@ public sealed class PointsData
 }
 
 /// <summary>
-/// Points loaded once and kept for <see cref="CacheTime"/> (D25): points change only through an import (sqlcmd),
+/// Points loaded once and kept for <see cref="CacheTime"/>: points change only through an import (sqlcmd),
 /// which the app cannot notice – new data shows within 5 minutes without a restart.
 /// </summary>
 public sealed class PointsCatalog(IPointsStore store, HybridCache cache)

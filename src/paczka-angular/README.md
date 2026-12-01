@@ -1,93 +1,71 @@
-# paczka-angular – SPA on the REST API
+# Front-end – Angular app
 
-Angular 22 single-page app on our REST API (`/api/v1`): points by city → map (Leaflet, clusters) ↔ list →
-sender / recipient form → label PDF. UI in Polish. Needs **Node ≥ 24.15**.
+Angular 22 (standalone components, signals, zoneless), Bootstrap 5.3, Leaflet with marker clusters. Needs **Node 24.15 or
+newer**.
 
-## Run locally
+## Run
 
 ```bash
-npm ci        # installs node_modules from package-lock.json
-npm start     # ng serve → http://localhost:4200
+npm ci        # installs exactly what package-lock.json says
+npm start     # http://localhost:4200
 ```
 
-The API must run on port 5080 (in `src/paczka`: `dotnet run --project Paczka.Api`; it needs a database,
-see `src/paczka/db/README.md`).
+The API must run on port 5080: see [the back-end](../paczka/README.md).
 
-## Configuration – where the API address comes from
+## Pages
 
-The app has one setting: the API base address `apiBaseUrl`. It is set **at build time**; the real API address is
-decided by whoever serves the app.
+| Path | Page |
+|---|---|
+| `/` | sending: step 1 details, step 2 summary (`?step=summary`) |
+| `/labels/{parcelNumber}#{token}` | step 3 and the link to a label: number, price, PDF |
+| `/points` | points of a town, list and map |
 
-### 1. Build time – `src/environments/`
+A "fill in test data" button is shown in development only.
 
-| File | Used by | `apiBaseUrl` |
+## Structure (`src/app`)
+
+| Folder | Has |
+|---|---|
+| `core/` | `parcel-api.ts` (all API calls), `models.ts` (API types), `api-errors.ts` (API errors → form fields), `box-sizes.ts` |
+| `core/i18n/` | texts in `pl.ts` and `en.ts`, the language switch |
+| `labels/` | form, summary, stepper, label page, form validators |
+| `points/` | point search, list with map, map pop-up |
+
+**Texts:** every text has a key in both files; a missing key is a compile error. Add the text to `pl.ts` and `en.ts`, use
+`t('key')` in the template.
+
+**Sizes and prices** are in `core/box-sizes.ts` and must match `SizeCards.cs` in the back-end.
+
+## Where the API address comes from
+
+`apiBaseUrl` is set at **build time** in `src/environments/`:
+
+| File | Used by | Value |
 |---|---|---|
-| `environment.development.ts` | `npm start` (`ng serve`) | `http://localhost:5080/api/v1` – the API directly |
-| `environment.ts` | `npm run build` (production) | `/api/v1` – relative, same host as the page |
+| `environment.development.ts` | `npm start` | `http://localhost:5080/api/v1` (the API allows this origin with CORS) |
+| `environment.ts` | `npm run build` | `/api/v1` – same host as the page |
 
-`angular.json` (`fileReplacements`) picks the file per configuration. The value is compiled into the JS bundle –
-changing it needs a new build. The same files hold `production`, which hides the "Fill test data" button in
-production builds.
+In production the web server passes `/api/` on to the API. The container does it with nginx
+([nginx/default.conf.template](nginx/default.conf.template)); its target is the environment variable `API_UPSTREAM`, filled
+in when the container starts. So one image fits every environment. With another web server: serve the files, pass `/api/`
+on, and answer unknown paths with `index.html`.
 
-### 2. Run time – nginx in the container
-
-The production build calls the relative `/api/v1`, so the web server forwards `/api/` to the API
-(`nginx/default.conf.template`, `location /api/`). The target is the env var **`API_UPSTREAM`**:
-
-- default `http://paczka-api` (the K8s Service name, set in `deploy/angular.Dockerfile`);
-- override at start:
-  `docker run -p 8081:8080 -e API_UPSTREAM=http://host.docker.internal:5080 paczka-angular:1.0`
-
-The nginx image fills `${API_UPSTREAM}` into the config when the container starts – one image for every
-environment. nginx also serves client-side routes (`/points`, `/labels/new` …) from `index.html` and answers the
-probe `/healthz`.
-
-### 3. API side – CORS
-
-- Development: the SPA on `:4200` calls `:5080` directly, so the API allows that origin – `Cors:AllowedOrigins` in
-  `src/paczka/Paczka.Api/appsettings.json` (`http://localhost:4200`).
-- Production behind nginx: page and API share one host – no CORS needed.
-
-**Deploying elsewhere:** build once and run the container with `API_UPSTREAM` pointing at your API. With another
-web server, forward `/api/` to the API the same way. To call an API on another host directly instead: change
-`apiBaseUrl` in `environment.ts`, rebuild, and add the page's origin to `Cors:AllowedOrigins`.
-
-## Build and deploy
+## Build
 
 ```bash
-npm ci
-npm run build             # → dist/paczka-angular/browser
+npm run build       # → dist/paczka/browser, static files
 ```
 
-Only `dist/paczka-angular/browser/` is deployed – static files for any web server (with the `/api/` forwarding
-above). `deploy/angular.Dockerfile` does the same itself (`npm ci` → build → `browser/` + `nginx/default.conf.template`
-into nginx), so for Docker you ship the source and build the image from it.
-
-`node_modules` is **not** recreated by the build – `ng build` needs it; `npm ci` recreates it from
-`package-lock.json` (exact versions), so the lock file must always be shipped.
+The image: [deploy](../../deploy/README.md).
 
 ## Tests
 
 ```bash
-npx ng test --watch=false     # Vitest unit tests
-npx playwright install chromium   # once, for the e2e tests
-npm run e2e                   # Playwright e2e (desktop + phone, AXE checks); starts the API and ng serve or reuses them
+npx ng test --watch=false          # unit tests (Vitest)
+npx playwright install chromium    # once
+npm run e2e                        # end to end (Playwright), desktop and phone size, with AXE checks
 ```
 
-The full-flow e2e test creates one parcel in the dev database per run.
-
-## Source distribution – what to leave out
-
-| Folder / file | What it is | Recreated by |
-|---|---|---|
-| `node_modules/` (~300 MB) | installed packages | `npm ci` |
-| `dist/` | build output | `npm run build` |
-| `.angular/` | build cache | the build |
-| `e2e-report/`, `e2e-results/` | Playwright reports and traces | `npm run e2e` |
-| `LEARNING-NOTES.md` | private notes – never distribute | – |
-| `.vscode/`, `CLAUDE.md` | editor settings, agent instructions (optional) | – |
-
-Keep: `src/`, `public/`, `e2e/`, `nginx/`, `package.json`, `package-lock.json`, `angular.json`, `tsconfig*.json`,
-`playwright.config.ts`, `.editorconfig`, `.prettierrc`, this README. Most of the left-out items are git-ignored, so
-export from git (e.g. `git archive`) rather than zipping the folder – `LEARNING-NOTES.md` is excluded only in this
-checkout (`.git/info/exclude`).
+The end-to-end tests start the API and the app, or use the running ones. They need a database with points and **save two
+parcels** in it per run. They take their points from the API. Do not run them several times within a minute against an API with
+the default rate limit.

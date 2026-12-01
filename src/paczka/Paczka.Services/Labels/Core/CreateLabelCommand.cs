@@ -9,7 +9,7 @@ using Paczka.Services.Shared.Core;
 namespace Paczka.Services.Labels.Core;
 
 /// <summary>
-/// Create a label (D22): REST <c>POST /api/v1/labels</c>, which sends <see cref="PackPaid"/> = <c>false</c>.
+/// Create a label: REST <c>POST /api/v1/labels</c>, which sends <see cref="PackPaid"/> = <c>false</c>.
 /// </summary>
 /// <param name="IdempotencyKey">The caller's key: a retry with the same key and data gets the first parcel, not a new one.</param>
 public sealed record CreateLabelCommand(LabelRequest Request, Guid IdempotencyKey, bool PackPaid = false);
@@ -78,7 +78,7 @@ public sealed record StoredParcel
     }
 }
 
-/// <summary>Parcels – one method per stored procedure (D22): <c>sp_SaveParcel</c>, <c>sp_GetParcel</c>.</summary>
+/// <summary>Parcels – one method per stored procedure: <c>sp_SaveParcel</c>, <c>sp_GetParcel</c>.</summary>
 public interface IParcelStore
 {
     /// <returns>A business error when the point is unknown or the idempotency key belongs to other data.</returns>
@@ -94,7 +94,7 @@ public interface ILabelPdfRenderer
     byte[] Render(StoredParcel parcel);
 }
 
-/// <summary>Validate (first error) → price → save → read back → PDF (arch §3.3).</summary>
+/// <summary>Validate (first error) → price → save → read back → PDF.</summary>
 public sealed class CreateLabelHandler(
     IValidator<CreateLabelCommand> validator,
     IParcelStore store,

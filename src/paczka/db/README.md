@@ -1,6 +1,6 @@
 # Database – create, update, test
 
-SQL Server 2022 (compatibility level 160 is required). All DB access goes through stored procedures (D13a).
+SQL Server 2022 (compatibility level 160 is required). All DB access goes through stored procedures.
 **The .NET apps never create or migrate the database** – it is deployed by hand with these scripts. At start-up the
 API only checks that the connection string is set; a missing database shows up as 503 on the first request.
 
@@ -9,7 +9,7 @@ API only checks that the connection string is set; a missing database shows up a
 | Script | Runs in | Does |
 |---|---|---|
 | `000_create_database.sql` | `master` | creates the database with collation `Polish_100_CI_AS`, compatibility level 160 |
-| `001_tables.sql` | target DB | `Points`, `Parcels` – creates missing tables only |
+| `001_tables.sql` | target DB | `Points`, `Parcels` – creates missing tables only; no data |
 | `003_procs.sql` | target DB | `sp_GetPoints`, `sp_SaveParcel`, `sp_GetParcel` |
 | `tests/procs_test.sql` | `*_Test` DB only | checks of the procedures; refuses to run anywhere else |
 
@@ -28,7 +28,7 @@ All scripts can be run more than once. The database name is the sqlcmd variable 
 | environment variable | `ConnectionStrings__Paczka` | used first by `db.ps1`; wins over user-secrets in the apps too |
 | user-secrets (id in `Paczka.Api.csproj`) | `ConnectionStrings:Paczka` | fallback; used by the API |
 
-Never in `appsettings*.json` (D16). Example:
+Never in `appsettings*.json`. Example:
 `Server=myserver;Database=paczka;User Id=...;Password=...;TrustServerCertificate=true`
 (no `User Id` = Windows authentication).
 
@@ -59,6 +59,15 @@ pwsh tools/db.ps1 -File src/paczka/db/001_tables.sql  -Database paczka
 pwsh tools/db.ps1 -File src/paczka/db/003_procs.sql   -Database paczka
 ```
 
+## Points
+The repository has no point data. Load your own into `dbo.Points` before starting the app. Required columns: `PointId`
+(number), `PointCode` (unique, up to 15 characters) and `City`; without `Latitude` / `Longitude` a point is not on the map.
+
+```sql
+INSERT INTO dbo.Points (PointId, PointCode, City, ZipCode, StreetName, BuildingNumber, Latitude, Longitude, OpeningHours)
+VALUES (900001, 'ZZ-900001', N'Warszawa', '00-001', N'Przykładowa', N'1', 52.2297000, 21.0122000, N'Pn-Pt:09:00-18:00');
+```
+
 ## Check and test
 
 ```powershell
@@ -74,7 +83,7 @@ In the same shell (so the env var is visible), from `src/paczka`:
 
 ## Update an existing database
 `pwsh tools/db.ps1 -Deploy` again: procedures are updated (`CREATE OR ALTER`), missing tables are created. **A changed column in an existing table is not applied** – write a
-migration script for it (a FluentMigrator runner over the same scripts is an optional later step, D13a).
+migration script for it.
 
 ## Without db.ps1 (SSMS / Azure Data Studio)
 Only `000` uses the name: turn on SQLCMD mode (SSMS: Query → SQLCMD Mode), add `:setvar DatabaseName paczka`

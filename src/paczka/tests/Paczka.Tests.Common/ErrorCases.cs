@@ -18,7 +18,7 @@ public sealed record ErrorCase(
 }
 
 /// <summary>
-/// The error-case table (D29): errors that a <see cref="LabelRequest"/> can express, shared by the validator
+/// The error-case table: errors that a <see cref="LabelRequest"/> can express, shared by the validator
 /// and REST tests. Codes and messages are written out here, not taken from the code under test.
 /// </summary>
 public static class ErrorCases

@@ -8,7 +8,7 @@ using Serilog.Events;
 
 namespace Paczka.Api.Tests;
 
-/// <summary>Graylog logging (D31): properties on every event; no sink and no UDP traffic without an address.</summary>
+/// <summary>Graylog logging: properties on every event; no sink and no UDP traffic without an address.</summary>
 public sealed class GraylogLoggingTests
 {
     private sealed class CollectingSink : ILogEventSink

@@ -4,8 +4,8 @@ using NetArchTest.Rules;
 namespace Paczka.Architecture.Tests;
 
 /// <summary>
-/// Clean Architecture by folders (D22): the compiler cannot check layer rules inside one project, these tests do.
-/// Rules from src/paczka/CLAUDE.md.
+/// Clean Architecture by folders: the compiler cannot check layer rules inside one project, these tests do.
+/// Rules: see src/paczka/README.md.
 /// </summary>
 public sealed class LayerRulesTests
 {

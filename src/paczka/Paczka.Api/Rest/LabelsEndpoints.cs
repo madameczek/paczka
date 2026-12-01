@@ -6,7 +6,7 @@ using Paczka.Services.Labels.Core;
 
 namespace Paczka.Api.Rest;
 
-/// <summary>A created label (D26). <c>pdf</c> is base64 in JSON.</summary>
+/// <summary>A created label. <c>pdf</c> is base64 in JSON.</summary>
 /// <param name="ParcelNumber">Parcel number: PA + 10 digits + check digit, e.g. PA00000010016.</param>
 /// <param name="Token">Secret that opens the label again (header <c>Label-Token</c> of GET).</param>
 /// <param name="Price">Price in PLN.</param>
@@ -16,7 +16,7 @@ namespace Paczka.Api.Rest;
 public sealed record LabelResponse(string ParcelNumber, string Token, decimal Price, byte[] Pdf, string PointCode, int PointId);
 
 /// <summary>
-/// <c>POST /api/v1/labels</c> → <c>CreateLabelCommand</c> (D22): 201 Created + Location of the
+/// <c>POST /api/v1/labels</c> → <c>CreateLabelCommand</c>: 201 Created + Location of the
 /// new label. 400 = our stricter field rules, all at once (DataAnnotations, before the endpoint runs);
 /// 422 = a business code from the command (e.g. POINT_NOT_FOUND), as <c>ProblemDetails</c> with <c>code</c>.
 /// <c>GET /api/v1/labels/{parcelNumber}</c> = the same label again; needs the label's token.

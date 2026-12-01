@@ -12,7 +12,7 @@ export interface MapBounds {
 }
 
 /**
- * Leaflet map with clustered markers (arch §4, D28).
+ * Leaflet map with clustered markers.
  * Angular concepts used here:
  * - `input()` / `output()`: the component's bindings – the parent writes `[points]="…"` and `(selected)="…"`.
  * - `afterNextRender`: runs once the element exists in the browser – Leaflet needs a real <div> to draw into.

@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
-    <!-- ICU needed for pl-PL city matching (arch §1.3) -->
+    <!-- ICU needed for pl-PL city matching -->
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- CA1716: "Shared" / "Error" are VB keywords; the names come from our conventions (Shared/ folder, Error(Code, Message)) and nothing here is used from VB -->
     <NoWarn>$(NoWarn);CA1716</NoWarn>

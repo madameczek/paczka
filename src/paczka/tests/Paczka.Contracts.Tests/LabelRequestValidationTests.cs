@@ -5,8 +5,8 @@ using Paczka.Tests.Common;
 namespace Paczka.Contracts.Tests;
 
 /// <summary>
-/// DataAnnotations on the DTOs = our stricter rules (UI / REST, D25).
-/// Business error codes are checked later by the server-side validator (error-case table, D29).
+/// DataAnnotations on the DTOs = our stricter rules (UI / REST).
+/// Business error codes are checked later by the server-side validator (error-case table).
 /// </summary>
 public sealed class LabelRequestValidationTests
 {
