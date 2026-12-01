@@ -83,3 +83,5 @@ Personal data is not written to logs.
 
 [MIT](LICENSE). The embedded Lato font has its own license, the
 [SIL Open Font License](src/paczka/Paczka.Services/Labels/Infrastructure/Fonts/OFL.txt).
+
+The logo (`src/paczka-angular/public/favicon.ico`) is not covered by the MIT license: all rights reserved.

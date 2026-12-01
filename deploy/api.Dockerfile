@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Image of the REST API (Paczka.Api: /api/v1, /scalar).
 # Build context = the repo ROOT:
-#   docker build -f deploy/api.Dockerfile -t paczka-api:0.1 .
+#   docker build -f deploy/api.Dockerfile -t paczka-api:0.2 .
 # Only the listed folders reach the build (deploy/api.Dockerfile.dockerignore).
 # Runs as a non-root user on port 8080; keeps no files (state is in SQL Server), so the root file system can be read-only.
 #

@@ -14,8 +14,8 @@ import { I18n, TextKey } from '../core/i18n/i18n';
   `,
   styles: `
     li { padding-top: .4rem; border-top: 4px solid #dee2e6; color: #595f64; font-size: .9rem; }
-    li.done { border-color: var(--brand); }
-    li.current { border-color: var(--brand); color: var(--brand-dark); font-weight: 600; }
+    li.done { border-color: var(--brand-line); }
+    li.current { border-color: var(--brand-line); color: var(--brand-dark); font-weight: 600; }
   `,
 })
 export class Stepper {

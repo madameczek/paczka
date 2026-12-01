@@ -18,7 +18,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: api
-          image: paczka-api:0.1
+          image: paczka-api:0.2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

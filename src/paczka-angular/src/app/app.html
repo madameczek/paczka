@@ -1,6 +1,6 @@
 <div class="d-flex flex-column min-vh-100">
   <header>
-    <nav class="navbar navbar-expand-sm navbar-dark app-navbar mb-4" [attr.aria-label]="t('nav.main')">
+    <nav class="navbar navbar-expand-sm app-navbar mb-4" [attr.aria-label]="t('nav.main')">
       <div class="container">
         <a class="navbar-brand fw-semibold" routerLink="/">Paczka</a>
         <ul class="navbar-nav me-auto flex-row gap-3">
@@ -9,7 +9,7 @@
         </ul>
         <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="t('nav.language')">
           @for (l of languages; track l.lang) {
-            <button type="button" class="btn btn-outline-light text-uppercase" [class.active]="i18n.lang() === l.lang"
+            <button type="button" class="btn btn-outline-dark text-uppercase" [class.active]="i18n.lang() === l.lang"
                     [attr.aria-pressed]="i18n.lang() === l.lang" [attr.lang]="l.lang" [attr.aria-label]="l.lang.toUpperCase() + ' – ' + l.name"
                     (click)="i18n.use(l.lang)">{{ l.lang }}</button>
           }

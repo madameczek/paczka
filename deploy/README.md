@@ -18,8 +18,8 @@ containers can reach. SQL Server on the same machine is `host.docker.internal`; 
 From the repository root:
 
 ```powershell
-docker build -f deploy/api.Dockerfile -t paczka-api:0.1 .
-docker build -f deploy/angular.Dockerfile -t paczka:0.1 src/paczka-angular
+docker build -f deploy/api.Dockerfile -t paczka-api:0.2 .
+docker build -f deploy/angular.Dockerfile -t paczka:0.2 src/paczka-angular
 
 # create deploy/dockerdesktop/secrets.env (below), then
 kubectl --context docker-desktop apply -k deploy/dockerdesktop
@@ -68,7 +68,7 @@ Mind these:
 ## Only the app's image
 
 ```powershell
-docker run -p 8080:8080 -e API_UPSTREAM=http://host.docker.internal:5080 paczka:0.1
+docker run -p 8080:8080 -e API_UPSTREAM=http://host.docker.internal:5080 paczka:0.2
 ```
 
 It expects an API on port 5080 of your machine.

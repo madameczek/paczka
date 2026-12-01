@@ -2,9 +2,9 @@
 # Image of the Angular SPA, served by nginx; nginx also passes /api/ to the REST API,
 # so the browser talks to one host only (the SPA calls the relative /api/v1 – no CORS).
 # Build context = the Angular workspace. From the repo root:
-#   docker build -f deploy/angular.Dockerfile -t paczka:0.1 src/paczka-angular
+#   docker build -f deploy/angular.Dockerfile -t paczka:0.2 src/paczka-angular
 # Run: API_UPSTREAM = base address of the API (default http://paczka-api – the K8s Service name):
-#   docker run -p 8081:8080 -e API_UPSTREAM=http://host.docker.internal:5080 paczka:0.1
+#   docker run -p 8081:8080 -e API_UPSTREAM=http://host.docker.internal:5080 paczka:0.2
 # Non-root nginx on port 8080.
 
 # ---- build: npm ci first (cached while package files do not change), then the production build ----
