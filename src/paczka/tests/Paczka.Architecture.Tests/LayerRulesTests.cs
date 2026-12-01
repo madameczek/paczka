@@ -10,7 +10,7 @@ namespace Paczka.Architecture.Tests;
 public sealed class LayerRulesTests
 {
     private static readonly Assembly Services = typeof(Paczka.Services.Modules).Assembly;
-    private static readonly Assembly Api = typeof(Paczka.Api.Rest.LabelResponse).Assembly;
+    private static readonly Assembly Api = typeof(Program).Assembly;
 
     private static void ShouldPass(NetArchTest.Rules.TestResult result) =>
         (result.FailingTypeNames ?? []).Should().BeEmpty();
