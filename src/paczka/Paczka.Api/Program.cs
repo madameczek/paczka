@@ -46,7 +46,12 @@ try
         o.SerializerOptions.Converters.Add(new EmptyStringAsNullConverter());
     });
 
-    builder.Services.AddOpenApi();
+    // server "/" = the host the page was opened on; behind the gateway the API sees plain http
+    builder.Services.AddOpenApi(o => o.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Servers = [new() { Url = "/" }];
+        return Task.CompletedTask;
+    }));
 
     // CORS: one named policy on /api, origins from config – never AllowAnyOrigin (D26)
     var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -76,7 +81,13 @@ try
     if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
     {
         app.MapOpenApi();                 // /openapi/v1.json
-        app.MapScalarApiReference();      // /scalar – documentation page (no Swashbuckle, D26)
+        // /scalar – documentation page (no Swashbuckle, D26), without the buttons that lead to Scalar's own services
+        app.MapScalarApiReference(o => o
+            .DisableAgent()               // "Ask AI"
+            .DisableMcp()                 // "Generate MCP"
+            .HideClientButton()           // "Open API Client"
+            .HideDeveloperTools()         // toolbar with "Generate SDKs", shown on localhost
+            .DisableTelemetry());
     }
 
     app.MapHealthChecks("/health");      // probes: the process answers, no DB check (D23)

@@ -10,7 +10,8 @@ server {
     gzip_types text/css application/javascript application/json image/svg+xml;
 
     # the REST API on the same host: the SPA calls the relative /api/v1 (environment.ts)
-    location /api/ {
+    # ^~ = this prefix wins over the regex for static files below
+    location ^~ /api/ {
         proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -19,23 +20,35 @@ server {
         proxy_read_timeout 120s;   # the first points request may wait for the full points list
     }
 
-    # probes: nginx answers (no API check, as the .NET apps do)
-    location = /healthz {
-        access_log off;
-        default_type text/plain;
-        return 200 "ok";
+    # no health check here; without this line the SPA would answer 200
+    location ^~ /health {
+        return 404;
     }
 
-    # build output with hashed names: cache for a year; index.html is never cached
-    location ~* \.(?:js|css|woff2?|png|svg|ico)$ {
+    # build output with hashed names: cache for a year; index.html and the icon (no hash) are checked each time
+    location ~* \.(?:js|css|woff2?|png)$ {
         expires 1y;
         add_header Cache-Control "public, immutable";
         try_files $uri =404;
     }
 
-    # client-side routes (/points, /labels/new …) → index.html
+    # client-side routes (/points, /labels/…) → index.html
     location / {
         add_header Cache-Control "no-cache";
         try_files $uri $uri/ /index.html;
+    }
+}
+
+# probes on their own port, which no Service exposes: nginx answers (no API check, as the .NET app does)
+server {
+    listen 8081;
+    access_log off;
+    default_type text/plain;
+
+    location = /healthz {
+        return 200 "ok";
+    }
+    location / {
+        return 404;
     }
 }

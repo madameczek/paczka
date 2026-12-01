@@ -1,0 +1,13 @@
+# Docker Desktop: kubectl --context docker-desktop apply -k deploy/dockerdesktop  →  http://localhost:8090, API: http://localhost:8091/scalar
+# secrets.env (never committed) holds the settings of the API, at least ConnectionStrings__Paczka.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: paczka
+resources:
+  - namespace.yaml
+  - api.yaml
+  - web.yaml
+secretGenerator:
+  - name: paczka-api
+    envs:
+      - secrets.env

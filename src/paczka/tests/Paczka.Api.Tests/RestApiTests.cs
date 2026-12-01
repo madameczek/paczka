@@ -221,6 +221,14 @@ public sealed class RestApiTests : IDisposable
         ErrorCases.Ids(c => c.Code is not null && !c.StricterRestRejects).Should().BeEquivalentTo(ErrorCases.RestNameRuleGap, "REST validates more than the API, except the name rule (422 instead of 400)");
 
     [Fact]
+    public async Task OpenApi_Document_ServerIsTheHostOfThePage()
+    {
+        var servers = Json(await Client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), Ct)).GetProperty("servers");
+
+        servers.EnumerateArray().Select(s => s.GetProperty("url").GetString()).Should().Equal("/");
+    }
+
+    [Fact]
     public async Task OpenApi_Document_ListsAllRoutes()
     {
         var paths = Json(await Client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), Ct)).GetProperty("paths");

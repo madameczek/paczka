@@ -1,0 +1,57 @@
+# REST API. The browser app reaches it through the web pod (nginx passes /api/ on); its own port is for /scalar.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paczka-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: paczka-api }
+  template:
+    metadata:
+      labels: { app: paczka-api }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654 # "app" in the .NET images; Kubernetes can check only a number
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: paczka-api:0.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef: { name: paczka-api }
+          env:
+            - name: OpenApi__Enabled # /scalar
+              value: "true"
+            - name: DOTNET_EnableDiagnostics # its sockets need a writable /tmp
+              value: "0"
+          # /health: the process answers; the database is not checked, so a database outage does not restart the pod
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: paczka-api
+spec:
+  type: LoadBalancer # Docker Desktop: localhost:8091
+  selector: { app: paczka-api }
+  ports:
+    - port: 8091
+      targetPort: 8080

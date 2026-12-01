@@ -1,0 +1,63 @@
+# Angular app on nginx, which also passes /api/ to the API: one host for the browser.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paczka
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: paczka }
+  template:
+    metadata:
+      labels: { app: paczka }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: web
+          image: paczka:0.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+            - { name: probes, containerPort: 8081 } # not in the Service: health is not public
+          env:
+            - name: API_UPSTREAM
+              value: http://paczka-api:8091
+          readinessProbe:
+            httpGet: { path: /healthz, port: probes }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: probes }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsUser: 101
+            runAsGroup: 101
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }                  # pid file, proxy buffers
+            - { name: conf, mountPath: /etc/nginx/conf.d }    # written from the template at start
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 101
+        seccompProfile: { type: RuntimeDefault }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: conf
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: paczka
+spec:
+  type: LoadBalancer # Docker Desktop: localhost:8090
+  selector: { app: paczka }
+  ports:
+    - port: 8090
+      targetPort: 8080
