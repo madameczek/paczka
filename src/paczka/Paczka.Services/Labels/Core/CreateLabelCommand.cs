@@ -1,3 +1,4 @@
+using System.Text;
 using FluentValidation;
 using Paczka.Contracts;
 using Paczka.Services.Labels.Domain;
@@ -25,10 +26,53 @@ public sealed record ParcelToSave(
 public sealed record SavedParcel(string ParcelNumber, int PointId, string PointCode);
 
 /// <summary>
-/// A saved parcel as <c>sp_GetParcel</c> returns it (no personal data). Dapper maps a positional record only when
-/// every column has a matching parameter – keep it in step with the procedure's SELECT.
+/// A saved parcel with its point's address, as <c>sp_GetParcel</c> returns it – all the label needs.
+/// Dapper fills the properties by column name: keep them in step with the procedure's SELECT.
 /// </summary>
-public sealed record StoredParcel(string ParcelNumber, int PointId, string PointCode, int PackPriceGrosze, DateTime CreatedAt);
+public sealed record StoredParcel
+{
+    public required string ParcelNumber { get; init; }
+    public required int PointId { get; init; }
+    public required string PointCode { get; init; }
+    public required string PointCity { get; init; }
+    public string? PointZipCode { get; init; }
+    public string? PointStreet { get; init; }
+    public string? PointBuilding { get; init; }
+    public required string BoxSize { get; init; }
+    public required int PackValuePln { get; init; }
+    public int? CodAmountGrosze { get; init; }
+    public bool Insurance { get; init; }
+    public required int PackPriceGrosze { get; init; }
+    public string? RecipientFirstName { get; init; }
+    public string? RecipientLastName { get; init; }
+    public string? RecipientCompanyName { get; init; }
+    public required string RecipientPhone { get; init; }
+    public string? RecipientStreet { get; init; }
+    public string? RecipientBuilding { get; init; }
+    public string? RecipientFlat { get; init; }
+    public string? RecipientCity { get; init; }
+    public string? RecipientPostCode { get; init; }
+    public string? SenderFirstName { get; init; }
+    public string? SenderLastName { get; init; }
+    public string? SenderCompanyName { get; init; }
+    public required string SenderPhone { get; init; }
+    public required string SenderStreet { get; init; }
+    public required string SenderBuilding { get; init; }
+    public string? SenderFlat { get; init; }
+    public required string SenderCity { get; init; }
+    public required string SenderPostCode { get; init; }
+    public string? SenderOrders { get; init; }
+
+    /// <summary>UTC.</summary>
+    public required DateTime CreatedAt { get; init; }
+
+    /// <summary>Personal data stays out of logs.</summary>
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("ParcelNumber = ").Append(ParcelNumber).Append(", personal data hidden");
+        return true;
+    }
+}
 
 /// <summary>Parcels – one method per stored procedure (D22): <c>sp_SaveParcel</c>, <c>sp_GetParcel</c>.</summary>
 public interface IParcelStore
@@ -40,17 +84,13 @@ public interface IParcelStore
     Task<StoredParcel?> GetAsync(string parcelNumber, CancellationToken ct);
 }
 
-/// <summary>
-/// Label PDF; baseline = the static sample label (D10), a generator can replace it later. It gets only the
-/// parcel's number and point, so the same PDF can be produced again for GET /labels/{number}; a real generator
-/// would read the parcel row (sp_GetParcel returning the address columns too).
-/// </summary>
+/// <summary>Label PDF, made from the parcel's row only: POST and GET /labels/{number} give the same label.</summary>
 public interface ILabelPdfRenderer
 {
-    Task<byte[]> RenderAsync(SavedParcel parcel, CancellationToken ct);
+    byte[] Render(StoredParcel parcel);
 }
 
-/// <summary>Validate (first error) → price → save → PDF (arch §3.3).</summary>
+/// <summary>Validate (first error) → price → save → read back → PDF (arch §3.3).</summary>
 public sealed class CreateLabelHandler(
     IValidator<CreateLabelCommand> validator,
     IParcelStore store,
@@ -81,7 +121,10 @@ public sealed class CreateLabelHandler(
             return Result<CreatedLabel>.Failure(ErrorCodes.PointNotFound, ErrorCodes.MessageFor(ErrorCodes.PointNotFound));
         }
 
-        var pdf = await renderer.RenderAsync(saved, ct).ConfigureAwait(false);
+        // read back, so the label is made from the same row as a later GET
+        var stored = await store.GetAsync(saved.ParcelNumber, ct).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"Parcel {saved.ParcelNumber} was saved but cannot be read.");
+        var pdf = renderer.Render(stored);
         return Result<CreatedLabel>.Success(new CreatedLabel(
             saved.ParcelNumber, price, pdf, saved.PointCode, saved.PointId));
     }

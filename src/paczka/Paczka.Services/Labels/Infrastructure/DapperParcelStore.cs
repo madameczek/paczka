@@ -67,18 +67,3 @@ internal sealed class DapperParcelStore(SqlConnectionFactory connections) : IPar
             "dbo.sp_GetParcel", new { ParcelNumber = parcelNumber }, commandType: CommandType.StoredProcedure, cancellationToken: ct)).ConfigureAwait(false);
     }
 }
-
-/// <summary>Baseline PDF (D10): the sample label (embedded resource).</summary>
-internal sealed class StaticLabelPdfRenderer : ILabelPdfRenderer
-{
-    private static readonly Lazy<byte[]> Pdf = new(() =>
-    {
-        using var stream = typeof(StaticLabelPdfRenderer).Assembly.GetManifestResourceStream("Paczka.Services.label.pdf")
-            ?? throw new InvalidOperationException("Embedded label.pdf is missing.");
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
-    });
-
-    public Task<byte[]> RenderAsync(SavedParcel parcel, CancellationToken ct) => Task.FromResult(Pdf.Value);
-}

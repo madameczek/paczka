@@ -21,7 +21,7 @@ public sealed class GetLabelQuery(IParcelStore store, ILabelPdfRenderer renderer
         {
             return null;
         }
-        var pdf = await renderer.RenderAsync(new SavedParcel(parcel.ParcelNumber, parcel.PointId, parcel.PointCode), ct).ConfigureAwait(false);
+        var pdf = renderer.Render(parcel);
         return new CreatedLabel(parcelNumber, parcel.PackPriceGrosze, pdf, parcel.PointCode, parcel.PointId);
     }
 }

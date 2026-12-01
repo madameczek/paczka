@@ -19,7 +19,8 @@ public sealed class CreateLabelHandlerTests
     {
         _store.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>())
             .Returns(new SavedParcel("PA00000010016", 900001, "ZZ-900001"));
-        _pdf.RenderAsync(Arg.Any<SavedParcel>(), Arg.Any<CancellationToken>()).Returns([1, 2, 3]);
+        _store.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample());
+        _pdf.Render(Arg.Any<StoredParcel>()).Returns([1, 2, 3]);
     }
 
     public static TheoryData<string> Cases => [.. ErrorCases.Ids()];
@@ -69,6 +70,17 @@ public sealed class CreateLabelHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_Valid_LabelIsMadeFromTheStoredRow()
+    {
+        var stored = StoredParcels.Sample() with { PointCity = "Sopot" };
+        _store.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(stored);
+
+        await Handler.HandleAsync(new CreateLabelCommand(TestData.SampleLabelRequest()), Ct);
+
+        _pdf.Received(1).Render(stored);
+    }
+
+    [Fact]
     public async Task HandleAsync_StoreSaysUnknownPoint_PointNotFound()
     {
         _store.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>()).Returns((SavedParcel?)null);
@@ -76,7 +88,7 @@ public sealed class CreateLabelHandlerTests
         var result = await Handler.HandleAsync(new CreateLabelCommand(TestData.SampleLabelRequest()), Ct);
 
         result.Error.Should().Be(new Shared.Core.Error("POINT_NOT_FOUND", "The pick-up point does not exist."));
-        await _pdf.DidNotReceive().RenderAsync(Arg.Any<SavedParcel>(), Arg.Any<CancellationToken>());
+        _pdf.DidNotReceive().Render(Arg.Any<StoredParcel>());
     }
 
     [Fact]

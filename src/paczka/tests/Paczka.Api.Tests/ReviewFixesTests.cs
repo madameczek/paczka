@@ -20,6 +20,7 @@ public sealed class ReviewFixesTests : IDisposable
         _api.Points.GetAllAsync(Arg.Any<CancellationToken>()).Returns([TestData.Point("ZZ-900001", "Warszawa", 900001)]);
         _api.Parcels.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>())
             .Returns(new SavedParcel("PA00000010016", 900001, "ZZ-900001"));
+        _api.Parcels.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample());
     }
 
     private HttpClient Client => _api.CreateClient();

@@ -30,7 +30,7 @@ public static class Modules
     {
         services.AddShared(configuration);
         services.TryAddSingleton<IParcelStore, DapperParcelStore>();
-        services.TryAddSingleton<ILabelPdfRenderer, StaticLabelPdfRenderer>();
+        services.TryAddSingleton<ILabelPdfRenderer, PdfLabelRenderer>();
         services.AddValidatorsFromAssemblyContaining<CreateLabelValidator>(ServiceLifetime.Singleton, includeInternalTypes: true);
         return services;
     }

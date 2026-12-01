@@ -13,11 +13,13 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="PDFsharp-MigraDoc" />
+    <PackageReference Include="ZXing.Net" />
   </ItemGroup>
 
-  <!-- placeholder label PDF until the generator replaces StaticLabelPdfRenderer -->
+  <!-- label font (SIL Open Font License) -->
   <ItemGroup>
-    <EmbeddedResource Include="Labels/Infrastructure/placeholder-label.pdf" LogicalName="Paczka.Services.label.pdf" />
+    <EmbeddedResource Include="Labels/Infrastructure/Fonts/*.ttf" LogicalName="Paczka.Services.Fonts.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

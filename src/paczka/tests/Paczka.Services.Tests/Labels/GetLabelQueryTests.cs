@@ -1,4 +1,5 @@
 using Paczka.Services.Labels.Core;
+using Paczka.Tests.Common;
 
 namespace Paczka.Services.Tests.Labels;
 
@@ -13,8 +14,8 @@ public sealed class GetLabelQueryTests
 
     public GetLabelQueryTests()
     {
-        _store.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(new StoredParcel("PA00000010016", 900001, "ZZ-900001", 1190, DateTime.UtcNow));
-        _pdf.RenderAsync(Arg.Any<SavedParcel>(), Arg.Any<CancellationToken>()).Returns([7]);
+        _store.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample() with { PackPriceGrosze = 1190 });
+        _pdf.Render(Arg.Any<StoredParcel>()).Returns([7]);
     }
 
     [Fact]

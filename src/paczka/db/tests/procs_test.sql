@@ -100,9 +100,17 @@ IF (SELECT COUNT(*) FROM dbo.Parcels p JOIN @Numbers n ON n.ParcelId = p.ParcelI
 PRINT 'ok  T8 parcel numbers: check digit, large IDs';
 
 -- sp_GetParcel: the saved parcel by its number, nothing for an unknown number
-CREATE TABLE #Parcel (ParcelNumber CHAR(13), PointId INT, PointCode VARCHAR(15), PackPriceGrosze INT, CreatedAt DATETIME2(3));
+CREATE TABLE #Parcel (ParcelNumber CHAR(13) COLLATE DATABASE_DEFAULT, PointId INT, PointCode VARCHAR(15) COLLATE DATABASE_DEFAULT,
+    PointCity NVARCHAR(50) COLLATE DATABASE_DEFAULT, PointZipCode CHAR(6) COLLATE DATABASE_DEFAULT, PointStreet NVARCHAR(60) COLLATE DATABASE_DEFAULT, PointBuilding NVARCHAR(20) COLLATE DATABASE_DEFAULT,
+    BoxSize CHAR(1) COLLATE DATABASE_DEFAULT, PackValuePln INT, CodAmountGrosze INT, Insurance BIT, PackPriceGrosze INT,
+    RecipientFirstName NVARCHAR(50) COLLATE DATABASE_DEFAULT, RecipientLastName NVARCHAR(50) COLLATE DATABASE_DEFAULT, RecipientCompanyName NVARCHAR(100) COLLATE DATABASE_DEFAULT, RecipientPhone VARCHAR(20) COLLATE DATABASE_DEFAULT,
+    RecipientStreet NVARCHAR(60) COLLATE DATABASE_DEFAULT, RecipientBuilding NVARCHAR(20) COLLATE DATABASE_DEFAULT, RecipientFlat NVARCHAR(20) COLLATE DATABASE_DEFAULT, RecipientCity NVARCHAR(50) COLLATE DATABASE_DEFAULT, RecipientPostCode VARCHAR(10) COLLATE DATABASE_DEFAULT,
+    SenderFirstName NVARCHAR(50) COLLATE DATABASE_DEFAULT, SenderLastName NVARCHAR(50) COLLATE DATABASE_DEFAULT, SenderCompanyName NVARCHAR(100) COLLATE DATABASE_DEFAULT, SenderPhone VARCHAR(20) COLLATE DATABASE_DEFAULT,
+    SenderStreet NVARCHAR(60) COLLATE DATABASE_DEFAULT, SenderBuilding NVARCHAR(20) COLLATE DATABASE_DEFAULT, SenderFlat NVARCHAR(20) COLLATE DATABASE_DEFAULT, SenderCity NVARCHAR(50) COLLATE DATABASE_DEFAULT, SenderPostCode VARCHAR(10) COLLATE DATABASE_DEFAULT,
+    SenderOrders NVARCHAR(100) COLLATE DATABASE_DEFAULT, CreatedAt DATETIME2(3));
 INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = @ParcelNumber;
-IF NOT EXISTS (SELECT 1 FROM #Parcel WHERE ParcelNumber = @ParcelNumber AND PointId = @PointId AND PackPriceGrosze = 1390)
+IF NOT EXISTS (SELECT 1 FROM #Parcel WHERE ParcelNumber = @ParcelNumber AND PointId = @PointId AND PackPriceGrosze = 1390
+        AND PointCity = N'Warszawa')
     THROW 51047, 'T8b sp_GetParcel should return the saved parcel', 1;
 DELETE FROM #Parcel;
 INSERT INTO #Parcel EXEC dbo.sp_GetParcel @ParcelNumber = 'PA00000000000';

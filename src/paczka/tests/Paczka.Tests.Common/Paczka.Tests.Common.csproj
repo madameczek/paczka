@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Paczka.Contracts\Paczka.Contracts.csproj" />
+    <ProjectReference Include="..\..\Paczka.Services\Paczka.Services.csproj" />
   </ItemGroup>
 
 </Project>

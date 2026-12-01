@@ -24,6 +24,10 @@
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <!-- exactly 6.2.4 (MIT): 6.5.0 is AGPL-3.0 -->
+    <PackageVersion Include="PDFsharp" Version="[6.2.4]" />
+    <PackageVersion Include="PDFsharp-MigraDoc" Version="[6.2.4]" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.18.3" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.Graylog" Version="3.1.1" />
@@ -31,5 +35,6 @@
     <PackageVersion Include="System.ServiceModel.Http" Version="10.1.0" />
     <PackageVersion Include="System.ServiceModel.Primitives" Version="10.1.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <PackageVersion Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 </Project>

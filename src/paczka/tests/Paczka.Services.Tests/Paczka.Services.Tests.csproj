@@ -3,6 +3,7 @@
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="NSubstitute" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 

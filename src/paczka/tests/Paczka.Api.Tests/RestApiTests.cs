@@ -50,6 +50,7 @@ public sealed class RestApiTests : IDisposable
         ]);
         _api.Parcels.SaveAsync(Arg.Any<ParcelToSave>(), Arg.Any<CancellationToken>())
             .Returns(new SavedParcel("PA00000010016", 900001, "ZZ-900001"));
+        _api.Parcels.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(StoredParcels.Sample());
     }
 
     private HttpClient Client => _api.CreateClient();
@@ -165,8 +166,6 @@ public sealed class RestApiTests : IDisposable
     [Fact]
     public async Task GetLabel_Known200SameShape_Unknown404()
     {
-        _api.Parcels.GetAsync("PA00000010016", Arg.Any<CancellationToken>()).Returns(new StoredParcel("PA00000010016", 900001, "ZZ-900001", 1390, DateTime.UtcNow));
-
         var known = Json(await Client.GetStringAsync(new Uri("/api/v1/labels/PA00000010016", UriKind.Relative), Ct));
         var unknown = await Client.GetAsync(new Uri("/api/v1/labels/PA00000099998", UriKind.Relative), Ct);
         var malformed = await Client.GetAsync(new Uri("/api/v1/labels/abc", UriKind.Relative), Ct);

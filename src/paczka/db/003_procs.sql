@@ -108,15 +108,24 @@ GO
 
 /* ------------------------------------------------------------------------------------------------------------
    sp_GetParcel – added for REST GET /api/v1/labels/{parcelNumber}: a saved parcel by its number, so a label can be
-   fetched again without creating a new parcel. No personal data is returned. Empty result = unknown.
+   fetched again without creating a new parcel. Returns all the label needs (personal data too), with the point's
+   address. Empty result = unknown.
    ------------------------------------------------------------------------------------------------------------ */
 CREATE OR ALTER PROCEDURE dbo.sp_GetParcel
     @ParcelNumber VARCHAR(13)
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT ParcelNumber, PointId, PointCode, PackPriceGrosze, CreatedAt
-    FROM dbo.Parcels
-    WHERE ParcelNumber = @ParcelNumber;  -- unique index UX_Parcels_ParcelNumber
+    SELECT p.ParcelNumber, p.PointId, p.PointCode,
+           o.City AS PointCity, o.ZipCode AS PointZipCode, o.StreetName AS PointStreet, o.BuildingNumber AS PointBuilding,
+           p.BoxSize, p.PackValuePln, p.CodAmountGrosze, p.Insurance, p.PackPriceGrosze,
+           p.RecipientFirstName, p.RecipientLastName, p.RecipientCompanyName, p.RecipientPhone,
+           p.RecipientStreet, p.RecipientBuilding, p.RecipientFlat, p.RecipientCity, p.RecipientPostCode,
+           p.SenderFirstName, p.SenderLastName, p.SenderCompanyName, p.SenderPhone,
+           p.SenderStreet, p.SenderBuilding, p.SenderFlat, p.SenderCity, p.SenderPostCode, p.SenderOrders,
+           p.CreatedAt
+    FROM dbo.Parcels p
+    JOIN dbo.Points o ON o.PointId = p.PointId
+    WHERE p.ParcelNumber = @ParcelNumber;  -- unique index UX_Parcels_ParcelNumber
 END;
 GO
