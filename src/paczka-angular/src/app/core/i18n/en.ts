@@ -108,6 +108,7 @@ export const en: Record<keyof typeof pl, string> = {
   'label.download': 'Download PDF',
   'label.next': 'Send another parcel',
   'label.preview': 'Label PDF',
+  'label.previewError': 'The label preview is unavailable. Download the PDF.',
 
   'error.required': 'Required field.',
   'error.nameOrCompany': 'First and last name or company name is required.',

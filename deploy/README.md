@@ -20,8 +20,8 @@ From the repository root:
 
 ```powershell
 docker build -f deploy/api.Dockerfile -t paczka-api:0.2 .
-docker build -f deploy/angular.Dockerfile -t paczka:0.2 src/paczka-angular
-docker build -f deploy/blazor.Dockerfile -t paczka-blazor:0.2 .
+docker build -f deploy/angular.Dockerfile -t paczka:0.3 src/paczka-angular
+docker build -f deploy/blazor.Dockerfile -t paczka-blazor:0.3 .
 
 # create deploy/dockerdesktop/secrets.env (below), then
 kubectl --context docker-desktop apply -k deploy/dockerdesktop
@@ -71,7 +71,7 @@ Mind these:
 ## Only an app's image
 
 ```powershell
-docker run -p 8080:8080 -e API_UPSTREAM=http://host.docker.internal:5080 paczka:0.2
+docker run -p 8080:8080 -e API_UPSTREAM=http://host.docker.internal:5080 paczka:0.3
 ```
 
 It expects an API on port 5080 of your machine.

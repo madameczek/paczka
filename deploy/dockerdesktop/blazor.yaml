@@ -14,7 +14,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: web
-          image: paczka-blazor:0.2
+          image: paczka-blazor:0.3
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

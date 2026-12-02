@@ -1,0 +1,46 @@
+@inherits LocalizedComponent
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@* A PDF drawn by pdf.js, for browsers without a PDF viewer of their own (Chrome on Android). *@
+<div @ref="pages" class="pdf-pages border rounded" role="img" aria-label="@Title"></div>
+@if (failed)
+{
+    <p class="text-muted mt-2" data-testid="preview-error">@T(Key.LabelPreviewError)</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public byte[] Pdf { get; set; } = [];
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    private ElementReference pages;
+    private IJSObjectReference? module;
+    private byte[]? drawn;
+    private bool failed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (ReferenceEquals(drawn, Pdf)) return;
+        drawn = Pdf;
+        try
+        {
+            module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./pdf-canvas.js");
+            await module.InvokeVoidAsync("draw", pages, Pdf);
+            failed = false;
+        }
+        catch (JSException)
+        {
+            failed = true;   // the download link stays
+        }
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();   // the language event
+        if (module is not null)
+        {
+            try { await module.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+        }
+    }
+}

@@ -37,7 +37,11 @@
           </div>
         </div>
         <div class="col-lg-8">
-          @if (safePdfUrl(); as url) {
+          @if (!showInFrame) {
+            @if (pdfBytes(); as bytes) {
+              <app-pdf-canvas [pdf]="bytes" [title]="t('label.preview')" />
+            }
+          } @else if (safePdfUrl(); as url) {
             <iframe [src]="url" [title]="t('label.preview')" class="w-100 border rounded label-preview"></iframe>
           }
         </div>

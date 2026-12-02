@@ -7,7 +7,7 @@ server {
 
     server_tokens off;
     gzip on;
-    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_types text/css application/javascript text/javascript application/json image/svg+xml;
 
     # the REST API on the same host: the SPA calls the relative /api/v1 (environment.ts)
     # ^~ = this prefix wins over the regex for static files below
@@ -23,6 +23,15 @@ server {
     # no health check here; without this line the SPA would answer 200
     location ^~ /health {
         return 404;
+    }
+
+    # ES modules (pdf.js): the stock mime.types of this nginx has no .mjs, and browsers run modules and workers
+    # only with a JavaScript type; no hash in the name, so checked each time
+    location ~* \.mjs$ {
+        types { }
+        default_type text/javascript;
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
     }
 
     # build output with hashed names: cache for a year; index.html and the icon (no hash) are checked each time

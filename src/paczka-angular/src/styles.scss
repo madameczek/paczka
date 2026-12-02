@@ -11,6 +11,10 @@
 
 .point-row { cursor: pointer; }
 
+/* label drawn by pdf.js (browsers without a PDF viewer): an A6 page, as wide as the column allows */
+.pdf-pages { max-width: 32rem; background: #fff; }
+.pdf-pages canvas { display: block; width: 100%; height: auto; }
+
 .label-preview {
   height: 75vh;
   min-height: 420px;

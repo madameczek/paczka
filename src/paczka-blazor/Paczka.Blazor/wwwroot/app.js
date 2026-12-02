@@ -41,6 +41,10 @@ window.paczka = {
     target?.scrollIntoView({ block: 'center' });
   },
 
+  /** False in Chrome on Android; old browsers without the property cannot show PDFs in a frame either. */
+  canShowPdf() {
+    return navigator.pdfViewerEnabled === true;
+  },
   createPdfUrl(bytes) {
     return URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   },

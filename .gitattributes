@@ -20,3 +20,6 @@ Dockerfile  text eol=lf
 *.jpg  binary
 *.ico  binary
 *.ttf  binary
+
+# Third-party files copied as they are (minified): never change their line endings
+src/paczka-blazor/Paczka.Blazor/wwwroot/lib/** -text

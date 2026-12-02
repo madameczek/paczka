@@ -148,6 +148,7 @@ test.describe('Nadaj paczkę', () => {
 
   // Creates one real parcel in the connected database per run.
   test('full flow: form → summary → 201 → label with PDF; reload shows the same parcel', async ({ page, request }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'pdfViewerEnabled', { get: () => true }));
     await fillForm(page, (await pointWithCod(request, true)).pointCode);
     await expect(page.getByTestId('point-cod')).toHaveText('Pobranie dostępne');
     await page.getByLabel('Pobranie (zł)').fill('12,34');
@@ -181,6 +182,23 @@ test.describe('Nadaj paczkę', () => {
     expect((await fetched).status()).toBe(200);
     await expect(fresh.getByTestId('parcel-number')).toHaveText(parcel);
     await expect(fresh.locator('[aria-current="step"]')).toHaveCount(0);
+
+    // a browser without a PDF viewer (Chrome on Android): the label is drawn by pdf.js
+    const phone = await page.context().newPage();
+    await phone.addInitScript(() => Object.defineProperty(navigator, 'pdfViewerEnabled', { get: () => false }));
+    await phone.goto(page.url());
+    const canvas = phone.getByRole('img', { name: 'Etykieta PDF' }).locator('canvas');
+    await expect(canvas).toHaveCount(1);
+    await expect(phone.locator('iframe')).toHaveCount(0);
+    // drawn, not blank: some pixels are dark (text, barcode)
+    const dark = await canvas.evaluate((c: HTMLCanvasElement) => {
+      const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] < 100 && data[i + 3] > 0) count++;
+      return count;
+    });
+    expect(dark).toBeGreaterThan(1000);
+    await expect(phone.getByRole('link', { name: 'Pobierz PDF' })).toHaveAttribute('download', `etykieta-${parcel}.pdf`);
 
     // the number alone, or with a wrong token, opens nothing
     const other = await page.context().newPage();

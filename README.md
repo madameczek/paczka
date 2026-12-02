@@ -11,6 +11,7 @@ summary and get a PDF label. A proof of concept – domestic parcels, point to p
 - **PDF label** – parcel number with a check digit, Code 128 barcode, sender, recipient and point. It is drawn on request
   from the saved parcel; no files are stored.
 - **Optional services** – declared value, insurance, cash on delivery (at points that offer it).
+- **Label preview** in the page; where the browser cannot show PDFs (Chrome on Android) it is drawn with pdf.js.
 - **Polish and English**, switched without a reload. Checked with AXE (WCAG AA) on desktop and phone size.
 
 ## How it is built
@@ -86,7 +87,8 @@ Personal data is not written to logs.
 ## License
 
 [MIT](LICENSE). The embedded Lato font has its own license, the
-[SIL Open Font License](src/paczka/Paczka.Services/Labels/Infrastructure/Fonts/OFL.txt). Bootstrap, Leaflet
-and Leaflet.markercluster in `src/paczka-blazor/Paczka.Blazor/wwwroot/lib` have their own (MIT, BSD 2-Clause, MIT).
+[SIL Open Font License](src/paczka/Paczka.Services/Labels/Infrastructure/Fonts/OFL.txt). Bootstrap, Leaflet,
+Leaflet.markercluster and pdf.js in `src/paczka-blazor/Paczka.Blazor/wwwroot/lib` have their own (MIT, BSD 2-Clause, MIT,
+Apache 2.0).
 
 The logo (`favicon.ico` of both front-ends) is not covered by the MIT license: all rights reserved.

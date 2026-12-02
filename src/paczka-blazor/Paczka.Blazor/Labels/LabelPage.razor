@@ -46,7 +46,11 @@
                 </div>
             </div>
             <div class="col-lg-8">
-                @if (pdfUrl is not null)
+                @if (!showInFrame)
+                {
+                    <PdfCanvas Pdf="l.Pdf" Title="@T(Key.LabelPreview)" />
+                }
+                else if (pdfUrl is not null)
                 {
                     <iframe src="@pdfUrl" title="@T(Key.LabelPreview)" class="w-100 border rounded label-preview"></iframe>
                 }
@@ -65,12 +69,15 @@
     private bool justCreated;
     /// <summary>The PDF as a blob: URL; freed when replaced or the page is left.</summary>
     private string? pdfUrl;
+    /// <summary>False where the browser cannot show a PDF in a frame (Chrome on Android): pdf.js draws it instead.</summary>
+    private bool showInFrame;
     private CancellationTokenSource? loading;
     private string? loadedUri;
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        showInFrame = ((IJSInProcessRuntime)Js).Invoke<bool>("paczka.canShowPdf");
         Nav.LocationChanged += OnLocationChanged;   // only the part after '#' changed: no new parameters, so no OnParametersSet
     }
 

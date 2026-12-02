@@ -106,6 +106,7 @@ export const pl = {
   'label.download': 'Pobierz PDF',
   'label.next': 'Nadaj kolejną paczkę',
   'label.preview': 'Etykieta PDF',
+  'label.previewError': 'Podgląd etykiety jest niedostępny. Pobierz PDF.',
 
   'error.required': 'Pole wymagane.',
   'error.nameOrCompany': 'Wymagane imię i nazwisko lub nazwa firmy.',

@@ -7,6 +7,7 @@ import { Observable, catchError, combineLatest, map, of, switchMap } from 'rxjs'
 import { I18n } from '../core/i18n/i18n';
 import { LabelResponse } from '../core/models';
 import { ParcelApi } from '../core/parcel-api';
+import { PdfCanvas, canShowPdf } from './pdf-canvas';
 import { Stepper } from './stepper';
 
 type LabelState = { state: 'loading' } | { state: 'ready'; label: LabelResponse } | { state: 'notFound' } | { state: 'noToken' } | { state: 'error' };
@@ -23,7 +24,7 @@ type LabelState = { state: 'loading' } | { state: 'ready'; label: LabelResponse 
  */
 @Component({
   selector: 'app-label-page',
-  imports: [RouterLink, Stepper],
+  imports: [RouterLink, PdfCanvas, Stepper],
   templateUrl: './label-page.html',
 })
 export class LabelPage {
@@ -46,6 +47,9 @@ export class LabelPage {
 
   /** The PDF as a blob: URL – the iframe and the download link use it; freed when replaced or the page is left. */
   readonly pdfUrl = signal<string | null>(null);
+  /** The same PDF for pdf.js, where the browser cannot show it in a frame (Chrome on Android). */
+  readonly pdfBytes = signal<Uint8Array | null>(null);
+  protected readonly showInFrame = canShowPdf();
   /** Angular blocks unknown URLs in [src] of an iframe; our own blob: URL is marked as trusted. */
   readonly safePdfUrl = computed<SafeResourceUrl | null>(() => {
     const url = this.pdfUrl();
@@ -82,9 +86,11 @@ export class LabelPage {
     if (old) URL.revokeObjectURL(old);
     if (!base64) {
       this.pdfUrl.set(null);
+      this.pdfBytes.set(null);
       return;
     }
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    this.pdfBytes.set(bytes);
     this.pdfUrl.set(URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })));
   }
 }
